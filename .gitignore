@@ -28,3 +28,9 @@ bin/
 
 ### Mac OS ###
 .DS_Store
+
+### 本地配置与构建产物（勿提交） ###
+.idea/
+*.iml
+target/
+*.log

@@ -16,6 +16,7 @@ public class Result {
     public static Result ok(Object data) {
         Result r = new Result();
         r.success = true;
+        r.msg = "操作成功";
         r.data = data;
         return r;
     }

@@ -157,3 +157,50 @@ FROM book b ORDER BY b.book_id;
 - `DBUtil` 中数据库账号密码为明文，且 `.idea/`、`SLMS.iml` 曾被加入版本控制；建议后续抽离本地配置并由组长统一处理 `.gitignore`。
 - 预约取书暂无页面入口，由组员D 的预约模块调用 `BorrowService.borrowForReserved`。
 
+## 九、后台管理模块实现说明（组员C）
+
+### 1. 页面与路由
+
+| 路径 | 控制器 | 视图 | 说明 |
+|---|---|---|---|
+| `/admin/bookManage` | BookManageServlet | `admin/bookManage.jsp` | 图书 CRUD、上下架、封面上传、藏量/遗失/损坏 |
+| `/admin/readerManage` | ReaderManageServlet | `admin/readerManage.jsp` | 读者组合查询、冻结/解冻、注销 |
+| `/admin/counter` | CounterServlet | `admin/counter.jsp` | 借还柜台：凭卡号代借、凭ISBN代还、遗失赔偿 |
+| `/admin/reservationQueue` | ReservationQueueServlet | `admin/reservationQueue.jsp` | 按ISBN查看等待队列、标记到书通知 |
+
+以上均在 `AdminFilter` 保护的 `/admin/*` 下；写操作统一 POST + 重定向（PRG）。
+
+### 2. 代码结构
+
+| 类 | 职责 |
+|---|---|
+| `dao/BookDao`、`service/BookService` | 图书 CRUD 与检索（与组员B统一合并为同一套，`findById` 共用） |
+| `dao/ReaderDao`、`service/ReaderService` | 读者组合查询、状态流转、注销校验（扩展组长的 Reader 公共类） |
+| `dao/CounterDao`、`service/CounterService` | 柜台特有：按 ISBN 查在借记录、遗失赔偿事务 |
+| `dao/ReservationQueueDao`、`service/ReservationQueueService` | 预约队列查询、到书通知 |
+
+### 3. 关键业务实现
+
+- **图书管理**：新增/修改/删除/上下架；封面仅 jpg/png，UUID 重命名避免路径穿越；删除前校验无在借记录；修改时校验 `total_copies >= borrowed_count` 并重算可借数。
+- **藏量与状态**：增加藏量、遗失登记、损坏报损，均同步调整 `total_copies` 与 `available_count`，可借数不为负；核减到 0 库存自动下架。
+- **读者管理**：卡号/姓名/学院组合模糊查询；冻结（停借 0）/解冻（正常 1）；注销采用软删除（status=2），校验无在借、无未缴罚金并提示具体原因。
+- **借还柜台**：代借调用 `BorrowService.borrow`、代还调用 `BorrowService.returnByBorrowId`（复用 B 的借还规则）；遗失赔偿由管理员录入金额，单事务完成「关闭记录 + 核减库存（total、borrowed 各 −1，可借不变）+ 写入赔偿罚金」。
+- **预约队列**：按 ISBN 查询等待队列（status=1）并按预约时间排序；标记到书通知置 status=2 并写 notify_time。
+- **操作日志**：后台所有写操作均调用 `OperationLogUtil.log()`。
+
+### 4. 对外接口约定
+
+| 接口 | 说明 |
+|---|---|
+| `CounterService.borrow(cardNo, isbn)` | 柜台代借（解析卡号/ISBN 后委托 `BorrowService.borrow`） |
+| `CounterService.returnBook(borrowId)` | 柜台代还（委托 `BorrowService.returnByBorrowId`） |
+| `CounterService.reportLoss(borrowId, amount)` | 遗失赔偿（赔偿金额由管理员录入） |
+| `ReservationQueueService.getQueue(isbn)` | 按 ISBN 查等待队列 |
+| `ReservationQueueService.notify(reservationId)` | 标记到书通知 |
+
+约定：`ReservationQueue*` 命名与组员D 未来的 `ReservationService`（读者端预约创建/取消）职责分离，避免类名冲突；预约的创建/取消仍由 D 模块负责，C 只做后台队列查看与到书通知。
+
+### 5. 数据库变更
+
+- `sql/updates/001_add_reader_college.sql`：`reader` 表新增 `college` 列（用于读者组合查询），部署前需执行并同步组长。
+

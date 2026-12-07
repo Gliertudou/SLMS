@@ -1,0 +1,67 @@
+package com.gzlg.slms.dao.impl;
+
+import com.gzlg.slms.dao.OperationLogDao;
+import com.gzlg.slms.entity.OperationLog;
+import com.gzlg.slms.util.DBUtil;
+
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 操作日志数据访问实现
+ */
+public class OperationLogDaoImpl implements OperationLogDao {
+
+    @Override
+    public int insert(OperationLog log) {
+        String sql = "INSERT INTO operation_log(admin_id, admin_name, operation, detail, ip) VALUES(?,?,?,?,?)";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            if (log.getAdminId() != null) {
+                ps.setInt(1, log.getAdminId());
+            } else {
+                ps.setNull(1, java.sql.Types.INTEGER);
+            }
+            ps.setString(2, log.getAdminName());
+            ps.setString(3, log.getOperation());
+            ps.setString(4, log.getDetail());
+            ps.setString(5, log.getIp());
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public List<OperationLog> findAll() {
+        String sql = "SELECT * FROM operation_log ORDER BY create_time DESC, op_id DESC";
+        List<OperationLog> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                list.add(mapRow(rs));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    private OperationLog mapRow(ResultSet rs) throws SQLException {
+        OperationLog l = new OperationLog();
+        l.setOpId(rs.getInt("op_id"));
+        l.setAdminId(rs.getObject("admin_id") == null ? null : rs.getInt("admin_id"));
+        l.setAdminName(rs.getString("admin_name"));
+        l.setOperation(rs.getString("operation"));
+        l.setDetail(rs.getString("detail"));
+        l.setIp(rs.getString("ip"));
+        l.setCreateTime(rs.getTimestamp("create_time"));
+        return l;
+    }
+}

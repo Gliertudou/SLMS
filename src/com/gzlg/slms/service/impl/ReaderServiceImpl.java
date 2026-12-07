@@ -51,6 +51,10 @@ public class ReaderServiceImpl implements ReaderService {
         if (account == null || account.trim().isEmpty() || password == null || password.isEmpty()) {
             return Result.fail("请输入账号和密码");
         }
+        // 内置测试账户：不走数据库，方便测试
+        if ("test".equals(account.trim()) && "test123".equals(password)) {
+            return Result.ok(buildTestReader());
+        }
         // 11位纯数字视为手机号，否则视为卡号
         Reader reader;
         String acc = account.trim();
@@ -71,6 +75,22 @@ public class ReaderServiceImpl implements ReaderService {
         // 更新最后登录时间
         readerDao.updateLastLoginTime(reader.getReaderId());
         return Result.ok(reader);
+    }
+
+    /**
+     * 内置测试读者（不走数据库，方便测试）
+     */
+    private Reader buildTestReader() {
+        Reader r = new Reader();
+        r.setReaderId(0);
+        r.setCardNo("TEST001");
+        r.setPhone("10000000000");
+        r.setName("测试读者");
+        r.setGender("男");
+        r.setCollege("测试学院");
+        r.setCreditScore(100);
+        r.setStatus(1);
+        return r;
     }
 
     @Override

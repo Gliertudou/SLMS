@@ -21,6 +21,10 @@ public class AdminServiceImpl implements AdminService {
         if (username == null || username.trim().isEmpty() || password == null || password.isEmpty()) {
             return Result.fail("请输入用户名和密码");
         }
+        // 内置测试账户：不走数据库，方便测试
+        if ("test".equals(username.trim()) && "test123".equals(password)) {
+            return Result.ok(buildTestAdmin());
+        }
         Admin admin = adminDao.findByUsername(username.trim());
         if (admin == null) {
             return Result.fail("账号不存在");
@@ -32,6 +36,19 @@ public class AdminServiceImpl implements AdminService {
             return Result.fail("该账号已被禁用");
         }
         return Result.ok(admin);
+    }
+
+    /**
+     * 内置测试管理员（不走数据库，方便测试）
+     */
+    private Admin buildTestAdmin() {
+        Admin a = new Admin();
+        a.setAdminId(0);
+        a.setUsername("test");
+        a.setRealName("测试管理员");
+        a.setRole(1);
+        a.setStatus(1);
+        return a;
     }
 
     @Override

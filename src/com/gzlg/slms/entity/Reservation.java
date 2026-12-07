@@ -21,6 +21,7 @@ public class Reservation implements Serializable {
     private String readerName;   // 读者姓名
     private String bookTitle;    // 书名
     private String isbn;         // ISBN
+    private int waitingAhead;    // 排队位置：前面还有几人（仅 status=1 等待中时有效）
 
     public int getReservationId() {
         return reservationId;
@@ -92,5 +93,13 @@ public class Reservation implements Serializable {
 
     public void setIsbn(String isbn) {
         this.isbn = isbn;
+    }
+
+    public int getWaitingAhead() {
+        return waitingAhead;
+    }
+
+    public void setWaitingAhead(int waitingAhead) {
+        this.waitingAhead = waitingAhead;
     }
 }

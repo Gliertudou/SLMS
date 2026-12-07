@@ -20,6 +20,7 @@
         <a href="${ctx}/reader/index.jsp">读者中心</a>
         <a href="${ctx}/reader/books">图书检索</a>
         <a href="${ctx}/reader/myborrows">我的借阅</a>
+        <a href="${ctx}/reader/reservation">我的预约</a>
         <a href="${ctx}/logout">退出登录</a>
     </span>
 </div>
@@ -98,10 +99,22 @@
     </c:if>
 
     <div class="actions">
-        <form method="post" action="${ctx}/reader/borrow" onsubmit="return confirm('确认借阅该图书？');">
-            <input type="hidden" name="bookId" value="${book.bookId}"/>
-            <button type="submit" class="btn-primary">借阅该书</button>
-        </form>
+        <c:choose>
+            <c:when test="${book.availableCount == 0}">
+                <form method="post" action="${ctx}/reader/reservation"
+                      onsubmit="return confirm('该书当前可借数量为 0，确认预约排队？');">
+                    <input type="hidden" name="action" value="reserve"/>
+                    <input type="hidden" name="bookId" value="${book.bookId}"/>
+                    <button type="submit" class="btn-primary">预约该书</button>
+                </form>
+            </c:when>
+            <c:otherwise>
+                <form method="post" action="${ctx}/reader/borrow" onsubmit="return confirm('确认借阅该图书？');">
+                    <input type="hidden" name="bookId" value="${book.bookId}"/>
+                    <button type="submit" class="btn-primary">借阅该书</button>
+                </form>
+            </c:otherwise>
+        </c:choose>
         <a class="btn btn-plain" href="${ctx}/reader/books">返回检索</a>
     </div>
 </div>

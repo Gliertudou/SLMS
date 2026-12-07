@@ -1,0 +1,56 @@
+package com.gzlg.slms.service.impl;
+
+import com.gzlg.slms.common.Result;
+import com.gzlg.slms.dao.FineDao;
+import com.gzlg.slms.dao.impl.FineDaoImpl;
+import com.gzlg.slms.entity.Fine;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 罚金业务实现
+ */
+public class FineServiceImpl implements FineService {
+
+    private final FineDao fineDao = new FineDaoImpl();
+
+    @Override
+    public List<Fine> myFines(int readerId) {
+        if (readerId <= 0) {
+            return new ArrayList<Fine>();
+        }
+        return fineDao.findByReader(readerId);
+    }
+
+    @Override
+    public Result pay(int readerId, int fineId) {
+        if (readerId <= 0) {
+            return Result.fail("读者信息无效，请重新登录");
+        }
+        if (fineId <= 0) {
+            return Result.fail("罚金参数无效");
+        }
+
+        Fine fine = fineDao.findById(fineId);
+        if (fine == null) {
+            return Result.fail("罚金记录不存在");
+        }
+        // 本人数据隔离：不属于当前读者的罚金，提示与「不存在」一致
+        if (fine.getReaderId() != readerId) {
+            return Result.fail("罚金记录不存在或不属于当前读者");
+        }
+        if (fine.getStatus() != 1) {
+            return Result.fail("该罚金已缴纳，无需重复操作");
+        }
+
+        int updated = fineDao.pay(fineId, readerId);
+        if (updated <= 0) {
+            return Result.fail("缴纳失败：罚金状态已变更，请刷新后重试");
+        }
+
+        Result result = Result.ok();
+        result.setMsg("已缴纳罚金 " + fine.getAmount().toPlainString() + " 元");
+        return result;
+    }
+}

@@ -204,3 +204,51 @@ FROM book b ORDER BY b.book_id;
 
 - `sql/updates/001_add_reader_college.sql`：`reader` 表新增 `college` 列（用于读者组合查询），部署前需执行并同步组长。
 
+## 十、读者预约/罚金/信用分/统计模块实现说明（组员D）
+
+### 1. 页面与路由
+
+| 路径 | 控制器 | 视图 | 说明 |
+|---|---|---|---|
+| `/reader/reservation`（GET/POST） | ReservationServlet | `reader/myReservations.jsp` | 我的预约列表、创建预约（action=reserve）、取消预约（action=cancel） |
+| `/reader/fine`（GET/POST） | FineServlet | `reader/myFines.jsp` | 我的罚金列表、缴纳（action=pay） |
+| `/reader/credit` | CreditServlet | `reader/myCredit.jsp` | 信用分额度概览与变更流水 |
+| `/admin/statistics` | StatisticsServlet | `admin/statistics.jsp` | 统计报表表格视图（type=chart 切换柱状图） |
+| `/admin/statistics?type=chart` | StatisticsServlet | `admin/statisticsChart.jsp` | 纯 HTML/CSS/JS 柱状图 |
+
+读者端均在 `LoginFilter` 保护下；后台统计在 `AdminFilter` 保护下；写操作统一 POST + 重定向（PRG）。
+
+### 2. 代码结构
+
+| 类 | 职责 |
+|---|---|
+| `dao/ReservationDao`、`service/ReservationService` | 读者端预约创建/取消、排队位置（与 C 的 `ReservationQueueDao` 职责分离） |
+| `dao/FineDao`、`service/FineService` | 本人罚金查询与模拟缴纳 |
+| `dao/CreditLogDao`、`service/CreditService` | 本人信用分变更流水 |
+| `dao/StatisticsDao`、`service/StatisticsService` | 借阅排行/逾期清单/按日借还量/藏量对比 |
+| `common/BorrowRank`、`OverdueItem`、`DailyStat` | 统计 VO |
+
+### 3. 关键业务实现
+
+- **预约**：仅当该书 `available_count=0` 时允许；同一读者同一 ISBN 同时仅 1 条有效预约（status=1/2）。排队位置「前面还有几人」由实时 SQL 自连接计算、不落库，取消后自动前移。
+- **取消预约**：仅「等待中(status=1)」可取消，置 status=3；条件更新带 reader_id 防越权。
+- **罚金**：本人罚金列表与模拟缴纳（status 1→2 + pay_time），条件更新带 reader_id 防越权；不联动信用分/停借。
+- **信用分**：额度快照复用 `BorrowService.quota`（基础额度=档位最大可借 maxBorrow，可用额度=剩余可借 available），流水只读展示。
+- **统计报表**：借阅排行前十、逾期清单（DATEDIFF 算逾期天数）、按日借还量（UNION ALL 合并借出/归还日期）、藏量与在借量对比；表格视图 + 纯 HTML/CSS/JS 柱状图（无前端框架）。
+- **操作日志分页**：在 A 的 `OperationLogDao` 上新增 `count()`/`findPage()`，`OperationLogServlet` 与 `operationLog.jsp` 改分页展示。
+
+### 4. 对外接口约定
+
+| 接口 | 说明 |
+|---|---|
+| `ReservationService.reserve(readerId, bookId)` | 预约（可借数=0 + 唯一有效预约校验） |
+| `ReservationService.cancel(readerId, reservationId)` | 取消本人等待中预约 |
+| `FineService.pay(readerId, fineId)` | 缴纳本人未缴罚金 |
+
+预约还书联动由 `BorrowService.returnBook()` 完成（D 不重复实现）；`ReservationDao` 与 C 的 `ReservationQueueDao` 职责分离。
+
+### 5. 已知事项
+
+- 信用分扣减（逾期还书扣分）归属 B 的还书流程，当前未实现；D 的信用分流水仅只读展示 credit_log 既有记录。
+- 罚金缴纳为模拟，不接真实支付，缴纳后不自动恢复停借/回补信用分。
+

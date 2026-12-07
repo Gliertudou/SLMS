@@ -14,6 +14,7 @@
     <li><a href="${pageContext.request.contextPath}/admin/bookManage">图书管理</a></li>
     <li><a href="${pageContext.request.contextPath}/admin/counter">借还柜台</a></li>
     <li><a href="${pageContext.request.contextPath}/admin/reservationQueue">预约队列</a></li>
+    <li><a href="${pageContext.request.contextPath}/admin/statistics">统计报表</a></li>
     <li><a href="${pageContext.request.contextPath}/admin/operationLog">操作日志</a></li>
     <c:if test="${sessionScope.admin.role == 1}">
         <li><a href="${pageContext.request.contextPath}/admin/adminManage">账号管理</a></li>

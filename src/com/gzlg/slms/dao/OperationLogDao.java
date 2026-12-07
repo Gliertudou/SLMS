@@ -12,4 +12,10 @@ public interface OperationLogDao {
     int insert(OperationLog log);
 
     List<OperationLog> findAll();
+
+    /** 操作日志总数 */
+    int count();
+
+    /** 分页查询，按时间倒序 */
+    List<OperationLog> findPage(int offset, int limit);
 }

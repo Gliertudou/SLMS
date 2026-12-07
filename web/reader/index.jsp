@@ -13,6 +13,13 @@
     <tr><td>手机号：</td><td>${sessionScope.reader.phone}</td></tr>
     <tr><td>信用分：</td><td>${sessionScope.reader.creditScore}</td></tr>
 </table>
-<p><a href="${pageContext.request.contextPath}/logout">退出登录</a></p>
+<p>
+    <a href="${pageContext.request.contextPath}/reader/books">图书检索</a> |
+    <a href="${pageContext.request.contextPath}/reader/myborrows">我的借阅</a> |
+    <a href="${pageContext.request.contextPath}/reader/reservation">我的预约</a> |
+    <a href="${pageContext.request.contextPath}/reader/fine">我的罚金</a> |
+    <a href="${pageContext.request.contextPath}/reader/credit">信用分流水</a> |
+    <a href="${pageContext.request.contextPath}/logout">退出登录</a>
+</p>
 </body>
 </html>

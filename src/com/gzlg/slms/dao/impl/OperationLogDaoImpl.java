@@ -53,6 +53,40 @@ public class OperationLogDaoImpl implements OperationLogDao {
         return list;
     }
 
+    @Override
+    public int count() {
+        String sql = "SELECT COUNT(*) FROM operation_log";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public List<OperationLog> findPage(int offset, int limit) {
+        String sql = "SELECT * FROM operation_log ORDER BY create_time DESC, op_id DESC LIMIT ? OFFSET ?";
+        List<OperationLog> list = new ArrayList<OperationLog>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, limit);
+            ps.setInt(2, offset);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
     private OperationLog mapRow(ResultSet rs) throws SQLException {
         OperationLog l = new OperationLog();
         l.setOpId(rs.getInt("op_id"));

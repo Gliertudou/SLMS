@@ -16,6 +16,7 @@ public class Reader implements Serializable {
     private String name;         // 姓名
     private String gender;       // 性别
     private String email;        // 邮箱
+    private String college;      // 学院
     private int creditScore;     // 信用分
     private int status;          // 1正常/0停借/2注销
     private Date registerTime;   // 注册时间
@@ -75,6 +76,14 @@ public class Reader implements Serializable {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getCollege() {
+        return college;
+    }
+
+    public void setCollege(String college) {
+        this.college = college;
     }
 
     public int getCreditScore() {

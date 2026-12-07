@@ -9,6 +9,8 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * 读者数据访问实现（JDBC + PreparedStatement 防注入）
@@ -100,6 +102,106 @@ public class ReaderDaoImpl implements ReaderDao {
         }
     }
 
+    @Override
+    public List<Reader> findByCondition(String cardNo, String name, String college) {
+        StringBuilder sql = new StringBuilder("SELECT * FROM reader WHERE 1=1");
+        List<String> params = new ArrayList<>();
+        if (cardNo != null && !cardNo.trim().isEmpty()) {
+            sql.append(" AND card_no LIKE ?");
+            params.add("%" + cardNo.trim() + "%");
+        }
+        if (name != null && !name.trim().isEmpty()) {
+            sql.append(" AND name LIKE ?");
+            params.add("%" + name.trim() + "%");
+        }
+        if (college != null && !college.trim().isEmpty()) {
+            sql.append(" AND college LIKE ?");
+            params.add("%" + college.trim() + "%");
+        }
+        sql.append(" ORDER BY reader_id");
+
+        List<Reader> list = new ArrayList<>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            for (int i = 0; i < params.size(); i++) {
+                ps.setString(i + 1, params.get(i));
+            }
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    list.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return list;
+    }
+
+    @Override
+    public Reader findById(int readerId) {
+        String sql = "SELECT * FROM reader WHERE reader_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, readerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    @Override
+    public int updateStatus(int readerId, int status) {
+        String sql = "UPDATE reader SET status = ? WHERE reader_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, status);
+            ps.setInt(2, readerId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public int countActiveBorrows(int readerId) {
+        String sql = "SELECT COUNT(*) FROM borrow_record WHERE reader_id = ? AND status IN (1, 3)";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, readerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public int countUnpaidFines(int readerId) {
+        String sql = "SELECT COUNT(*) FROM fine WHERE reader_id = ? AND status = 1";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, readerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     private Reader mapRow(ResultSet rs) throws SQLException {
         Reader r = new Reader();
         r.setReaderId(rs.getInt("reader_id"));
@@ -109,6 +211,7 @@ public class ReaderDaoImpl implements ReaderDao {
         r.setName(rs.getString("name"));
         r.setGender(rs.getString("gender"));
         r.setEmail(rs.getString("email"));
+        r.setCollege(rs.getString("college"));
         r.setCreditScore(rs.getInt("credit_score"));
         r.setStatus(rs.getInt("status"));
         r.setRegisterTime(rs.getTimestamp("register_time"));

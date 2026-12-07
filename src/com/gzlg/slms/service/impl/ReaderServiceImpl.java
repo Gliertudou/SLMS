@@ -7,6 +7,8 @@ import com.gzlg.slms.entity.Reader;
 import com.gzlg.slms.service.ReaderService;
 import com.gzlg.slms.util.PasswordUtil;
 
+import java.util.List;
+
 /**
  * 读者业务实现
  */
@@ -69,5 +71,75 @@ public class ReaderServiceImpl implements ReaderService {
         // 更新最后登录时间
         readerDao.updateLastLoginTime(reader.getReaderId());
         return Result.ok(reader);
+    }
+
+    @Override
+    public List<Reader> list(String cardNo, String name, String college) {
+        return readerDao.findByCondition(cardNo, name, college);
+    }
+
+    @Override
+    public Reader getById(int readerId) {
+        return readerDao.findById(readerId);
+    }
+
+    @Override
+    public Result freeze(int readerId) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        if (r.getStatus() == 2) {
+            return Result.fail("该读者已注销，无法冻结");
+        }
+        if (r.getStatus() == 0) {
+            return Result.fail("该读者已处于冻结状态");
+        }
+        if (readerDao.updateStatus(readerId, 0) <= 0) {
+            return Result.fail("冻结失败");
+        }
+        return Result.ok();
+    }
+
+    @Override
+    public Result unfreeze(int readerId) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        if (r.getStatus() == 2) {
+            return Result.fail("该读者已注销，无法解冻");
+        }
+        if (r.getStatus() == 1) {
+            return Result.fail("该读者已是正常状态");
+        }
+        if (readerDao.updateStatus(readerId, 1) <= 0) {
+            return Result.fail("解冻失败");
+        }
+        return Result.ok();
+    }
+
+    @Override
+    public Result cancel(int readerId) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        if (r.getStatus() == 2) {
+            return Result.fail("该读者已注销");
+        }
+        // 校验无在借、无未缴罚金，给出具体原因
+        int borrowing = readerDao.countActiveBorrows(readerId);
+        if (borrowing > 0) {
+            return Result.fail("该读者存在 " + borrowing + " 条在借记录，禁止注销");
+        }
+        int unpaid = readerDao.countUnpaidFines(readerId);
+        if (unpaid > 0) {
+            return Result.fail("该读者存在未缴罚金，禁止注销");
+        }
+        if (readerDao.updateStatus(readerId, 2) <= 0) {
+            return Result.fail("注销失败");
+        }
+        return Result.ok();
     }
 }

@@ -10,8 +10,8 @@
 <h2>后台管理</h2>
 <p>欢迎，${sessionScope.admin.username}（${sessionScope.admin.role == 1 ? '超级管理员' : '普通管理员'}）</p>
 <ul>
-    <li>读者管理（后续阶段）</li>
-    <li>图书管理（后续阶段）</li>
+    <li><a href="${pageContext.request.contextPath}/admin/readerManage">读者管理</a></li>
+    <li><a href="${pageContext.request.contextPath}/admin/bookManage">图书管理</a></li>
     <li>借阅管理（后续阶段）</li>
     <li><a href="${pageContext.request.contextPath}/admin/operationLog">操作日志</a></li>
     <c:if test="${sessionScope.admin.role == 1}">

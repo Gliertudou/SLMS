@@ -3,10 +3,11 @@
 <%--
   后台顶部栏 + 侧边栏导航（静态 include 复用片段）
   本片段输出到 <main class="main"> 为止，页面负责在末尾关闭 </main> 与 </div>（.layout）。
+  侧边栏默认收起为图标，悬停展开显示文字（见 app.css .sidebar）。
 --%>
 <c:set var="path" value="${pageContext.request.servletPath}"/>
 <div class="topbar">
-    <a class="brand" href="${pageContext.request.contextPath}/admin/index.jsp">
+    <a class="brand" href="${pageContext.request.contextPath}/admin/home">
         <span class="logo">书</span>
         <span>图书馆借阅管理系统 · 后台</span>
     </a>
@@ -18,18 +19,45 @@
 <div class="layout">
     <aside class="sidebar">
         <div class="group-title">管理</div>
-        <a href="${pageContext.request.contextPath}/admin/index.jsp" class="${path eq '/admin/index.jsp' ? 'active' : ''}">概览</a>
-        <a href="${pageContext.request.contextPath}/admin/readerManage" class="${path eq '/admin/readerManage' ? 'active' : ''}">读者管理</a>
-        <a href="${pageContext.request.contextPath}/admin/bookManage" class="${path eq '/admin/bookManage' ? 'active' : ''}">图书管理</a>
-        <a href="${pageContext.request.contextPath}/admin/counter" class="${path eq '/admin/counter' ? 'active' : ''}">借还柜台</a>
-        <a href="${pageContext.request.contextPath}/admin/reservationQueue" class="${path eq '/admin/reservationQueue' ? 'active' : ''}">预约队列</a>
-        <a href="${pageContext.request.contextPath}/admin/fineManage" class="${path eq '/admin/fineManage' ? 'active' : ''}">罚金管理</a>
+        <a href="${pageContext.request.contextPath}/admin/home" class="${path eq '/admin/home' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span class="nav-label">概览</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/readerManage" class="${path eq '/admin/readerManage' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            <span class="nav-label">读者管理</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/bookManage" class="${path eq '/admin/bookManage' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            <span class="nav-label">图书管理</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/counter" class="${path eq '/admin/counter' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span class="nav-label">借还柜台</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/reservationQueue" class="${path eq '/admin/reservationQueue' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+            <span class="nav-label">预约队列</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/fineManage" class="${path eq '/admin/fineManage' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+            <span class="nav-label">罚金管理</span>
+        </a>
         <div class="group-title">统计与日志</div>
-        <a href="${pageContext.request.contextPath}/admin/statistics" class="${path eq '/admin/statistics' ? 'active' : ''}">统计报表</a>
-        <a href="${pageContext.request.contextPath}/admin/operationLog" class="${path eq '/admin/operationLog' ? 'active' : ''}">操作日志</a>
+        <a href="${pageContext.request.contextPath}/admin/statistics" class="${path eq '/admin/statistics' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+            <span class="nav-label">统计报表</span>
+        </a>
+        <a href="${pageContext.request.contextPath}/admin/operationLog" class="${path eq '/admin/operationLog' ? 'active' : ''}">
+            <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+            <span class="nav-label">操作日志</span>
+        </a>
         <c:if test="${sessionScope.admin.role == 1}">
             <div class="group-title">系统</div>
-            <a href="${pageContext.request.contextPath}/admin/adminManage" class="${path eq '/admin/adminManage' ? 'active' : ''}">账号管理</a>
+            <a href="${pageContext.request.contextPath}/admin/adminManage" class="${path eq '/admin/adminManage' ? 'active' : ''}">
+                <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                <span class="nav-label">账号管理</span>
+            </a>
         </c:if>
     </aside>
     <main class="main">

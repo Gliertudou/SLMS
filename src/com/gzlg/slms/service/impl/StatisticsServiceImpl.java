@@ -3,6 +3,7 @@ package com.gzlg.slms.service.impl;
 import com.gzlg.slms.common.BorrowRank;
 import com.gzlg.slms.common.DailyStat;
 import com.gzlg.slms.common.OverdueItem;
+import com.gzlg.slms.common.Overview;
 import com.gzlg.slms.dao.StatisticsDao;
 import com.gzlg.slms.dao.impl.StatisticsDaoImpl;
 import com.gzlg.slms.entity.Book;
@@ -38,5 +39,10 @@ public class StatisticsServiceImpl implements StatisticsService {
     @Override
     public List<Book> stockCompare() {
         return statisticsDao.stockCompare();
+    }
+
+    @Override
+    public Overview overview() {
+        return statisticsDao.overview();
     }
 }

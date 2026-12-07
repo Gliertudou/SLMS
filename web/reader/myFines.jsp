@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的罚金 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=2">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -61,12 +61,12 @@
                         </td>
                         <td class="ops">
                             <c:if test="${f.status == 1}">
-                                <form method="post" action="${ctx}/reader/fine"
-                                      onsubmit="return confirm('确认缴纳该笔罚金？');">
-                                    <input type="hidden" name="action" value="pay"/>
-                                    <input type="hidden" name="fineId" value="${f.fineId}"/>
-                                    <button type="submit" class="btn btn-primary btn-sm">缴纳</button>
-                                </form>
+                                <button type="button" class="btn btn-primary btn-sm qr-pay-btn"
+                                        data-fine-id="${f.fineId}"
+                                        data-amount="<fmt:formatNumber value="${f.amount}" type="number"
+                                                                      minFractionDigits="2" maxFractionDigits="2"/>">
+                                    缴纳
+                                </button>
                             </c:if>
                         </td>
                     </tr>
@@ -81,5 +81,62 @@
         </div>
     </div>
 </div>
+
+<%-- 扫码支付弹窗（模拟支付） --%>
+<div class="modal-mask" id="payModal" hidden>
+    <div class="modal-card">
+        <div class="modal-head">
+            <h3>扫码支付</h3>
+            <button type="button" class="modal-close" id="payClose" aria-label="关闭">×</button>
+        </div>
+        <p class="modal-amount">应缴金额：<strong id="payAmount">0.00</strong> 元</p>
+        <div class="qr-box">
+            <span class="qr-crop">
+                <img src="${ctx}/二维码/二维码.png" alt="支付二维码">
+            </span>
+        </div>
+        <p class="qr-hint">请使用手机扫码完成支付</p>
+        <form method="post" action="${ctx}/reader/fine" id="payForm">
+            <input type="hidden" name="action" value="pay"/>
+            <input type="hidden" name="fineId" id="payFineId" value=""/>
+            <button type="submit" class="btn btn-primary btn-block">（已完成支付）</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    /* 打开/关闭扫码支付弹窗 */
+    (function () {
+        var modal = document.getElementById('payModal');
+        var fineIdInput = document.getElementById('payFineId');
+        var amountEl = document.getElementById('payAmount');
+
+        function open(fineId, amount) {
+            fineIdInput.value = fineId;
+            amountEl.textContent = amount;
+            modal.hidden = false;
+        }
+
+        function close() {
+            modal.hidden = true;
+        }
+
+        // 表格中每一行的「缴纳」按钮
+        var buttons = document.querySelectorAll('.qr-pay-btn');
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].addEventListener('click', function () {
+                open(this.getAttribute('data-fine-id'), this.getAttribute('data-amount'));
+            });
+        }
+
+        document.getElementById('payClose').addEventListener('click', close);
+        // 点击遮罩空白处也可关闭
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) {
+                close();
+            }
+        });
+    })();
+</script>
 </body>
 </html>

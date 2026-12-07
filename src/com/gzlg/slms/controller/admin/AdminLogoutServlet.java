@@ -32,7 +32,7 @@ public class AdminLogoutServlet extends HttpServlet {
                 session.invalidate();
             }
         }
-        response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
+        response.sendRedirect(request.getContextPath() + "/#features");
     }
 
     @Override

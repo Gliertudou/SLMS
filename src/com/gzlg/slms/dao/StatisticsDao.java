@@ -3,6 +3,7 @@ package com.gzlg.slms.dao;
 import com.gzlg.slms.common.BorrowRank;
 import com.gzlg.slms.common.DailyStat;
 import com.gzlg.slms.common.OverdueItem;
+import com.gzlg.slms.common.Overview;
 import com.gzlg.slms.entity.Book;
 
 import java.util.List;
@@ -23,4 +24,7 @@ public interface StatisticsDao {
 
     /** 图书藏量与在借量对比（全部图书） */
     List<Book> stockCompare();
+
+    /** 后台首页数据概览（图书/读者/在借/待处理预约/未缴罚金 数量） */
+    Overview overview();
 }

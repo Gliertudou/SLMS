@@ -42,7 +42,7 @@ public class AdminLoginServlet extends HttpServlet {
             session.setAttribute("admin", admin);
             // 记录登录日志
             OperationLogUtil.log(request, "登录系统", "管理员 " + admin.getUsername() + " 登录后台");
-            response.sendRedirect(request.getContextPath() + "/admin/index.jsp");
+            response.sendRedirect(request.getContextPath() + "/admin/home");
         } else {
             request.setAttribute("msg", result.getMsg());
             request.getRequestDispatcher("/admin/login.jsp").forward(request, response);

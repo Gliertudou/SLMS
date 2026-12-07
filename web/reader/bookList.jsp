@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>图书检索 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=2">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -75,16 +75,9 @@
                 <c:forEach var="book" items="${pageBean.list}">
                     <tr>
                         <td>
-                            <c:choose>
-                                <c:when test="${not empty book.cover}">
-                                    <img class="book-cover" src="${ctx}${book.cover}"
-                                         alt="${fn:escapeXml(book.title)}封面"
-                                         onerror="this.style.visibility='hidden'"/>
-                                </c:when>
-                                <c:otherwise>
-                                    <span class="cover-none">无封面</span>
-                                </c:otherwise>
-                            </c:choose>
+                            <div class="book-cover cover-g${book.bookId % 6}">
+                                <span class="cover-title">${fn:escapeXml(book.title)}</span>
+                            </div>
                         </td>
                         <td>
                             <a href="${ctx}/reader/book?id=${book.bookId}">${fn:escapeXml(book.title)}</a>

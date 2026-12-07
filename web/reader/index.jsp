@@ -1,12 +1,13 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者中心 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=2">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -16,6 +17,30 @@
         <p class="sub">欢迎回来，${sessionScope.reader.name}</p>
     </div>
 
+    <%-- 借阅概览 --%>
+    <div class="card">
+        <div class="card-header"><h2>借阅概览</h2></div>
+        <div class="counts">
+            <div class="count-item">
+                <span class="count-num">${empty quota ? '-' : quota.inUse}</span>
+                <span class="count-label">当前在借</span>
+            </div>
+            <div class="count-item">
+                <span class="count-num">${empty quota ? '-' : quota.available}</span>
+                <span class="count-label">剩余可借</span>
+            </div>
+            <div class="count-item">
+                <span class="count-num">${activeReservations}</span>
+                <span class="count-label">进行中预约</span>
+            </div>
+            <div class="count-item">
+                <span class="count-num">${unpaidFines}</span>
+                <span class="count-label">未缴罚金</span>
+            </div>
+        </div>
+    </div>
+
+    <%-- 我的信息 --%>
     <div class="card">
         <div class="card-header"><h2>我的信息</h2></div>
         <table class="list">
@@ -60,14 +85,35 @@
         </table>
     </div>
 
+    <%-- 快捷入口（图标卡片） --%>
     <div class="card">
         <div class="card-header"><h2>快捷入口</h2></div>
-        <div class="actions">
-            <a class="btn btn-primary" href="${pageContext.request.contextPath}/reader/books">图书检索</a>
-            <a class="btn btn-plain" href="${pageContext.request.contextPath}/reader/myborrows">我的借阅</a>
-            <a class="btn btn-plain" href="${pageContext.request.contextPath}/reader/reservation">我的预约</a>
-            <a class="btn btn-plain" href="${pageContext.request.contextPath}/reader/fine">我的罚金</a>
-            <a class="btn btn-plain" href="${pageContext.request.contextPath}/reader/credit">信用分流水</a>
+        <div class="quick-grid">
+            <a class="quick-card" href="${ctx}/reader/books">
+                <span class="quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></span>
+                <span class="quick-name">图书检索</span>
+                <span class="quick-desc">海量图书，快速检索</span>
+            </a>
+            <a class="quick-card" href="${ctx}/reader/myborrows">
+                <span class="quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+                <span class="quick-name">我的借阅</span>
+                <span class="quick-desc">借阅记录与续借</span>
+            </a>
+            <a class="quick-card" href="${ctx}/reader/reservation">
+                <span class="quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span>
+                <span class="quick-name">我的预约</span>
+                <span class="quick-desc">预约排队进度</span>
+            </a>
+            <a class="quick-card" href="${ctx}/reader/fine">
+                <span class="quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span>
+                <span class="quick-name">我的罚金</span>
+                <span class="quick-desc">罚金查询与缴纳</span>
+            </a>
+            <a class="quick-card" href="${ctx}/reader/credit">
+                <span class="quick-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="7"/><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"/></svg></span>
+                <span class="quick-name">信用分流水</span>
+                <span class="quick-desc">信用变动记录</span>
+            </a>
         </div>
     </div>
 </div>

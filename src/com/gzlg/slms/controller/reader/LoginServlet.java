@@ -41,7 +41,7 @@ public class LoginServlet extends HttpServlet {
             Reader reader = (Reader) result.getData();
             HttpSession session = request.getSession();
             session.setAttribute("reader", reader);
-            response.sendRedirect(request.getContextPath() + "/reader/index.jsp");
+            response.sendRedirect(request.getContextPath() + "/reader/home");
         } else {
             request.setAttribute("msg", result.getMsg());
             request.getRequestDispatcher("/login.jsp").forward(request, response);

@@ -3,6 +3,7 @@ package com.gzlg.slms.dao.impl;
 import com.gzlg.slms.common.BorrowRank;
 import com.gzlg.slms.common.DailyStat;
 import com.gzlg.slms.common.OverdueItem;
+import com.gzlg.slms.common.Overview;
 import com.gzlg.slms.dao.StatisticsDao;
 import com.gzlg.slms.entity.Book;
 import com.gzlg.slms.util.DBUtil;
@@ -110,6 +111,32 @@ public class StatisticsDaoImpl implements StatisticsDao {
             e.printStackTrace();
         }
         return list;
+    }
+
+    @Override
+    public Overview overview() {
+        String sql = "SELECT "
+                + "(SELECT COUNT(*) FROM book WHERE status = 1) AS book_count, "
+                + "(SELECT COUNT(*) FROM reader WHERE status = 1) AS reader_count, "
+                + "(SELECT COUNT(*) FROM borrow_record WHERE status IN (1,3)) AS borrow_count, "
+                + "(SELECT COUNT(*) FROM reservation WHERE status IN (1,2)) AS reservation_count, "
+                + "(SELECT COUNT(*) FROM fine WHERE status = 1) AS fine_count";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            if (rs.next()) {
+                Overview o = new Overview();
+                o.setBookCount(rs.getInt("book_count"));
+                o.setReaderCount(rs.getInt("reader_count"));
+                o.setBorrowCount(rs.getInt("borrow_count"));
+                o.setReservationCount(rs.getInt("reservation_count"));
+                o.setUnpaidFineCount(rs.getInt("fine_count"));
+                return o;
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return new Overview();
     }
 
     private Book mapBook(ResultSet rs) throws SQLException {

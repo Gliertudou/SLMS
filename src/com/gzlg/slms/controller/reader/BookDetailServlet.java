@@ -7,6 +7,8 @@ import com.gzlg.slms.service.BookService;
 import com.gzlg.slms.service.BorrowService;
 import com.gzlg.slms.service.impl.BookServiceImpl;
 import com.gzlg.slms.service.impl.BorrowServiceImpl;
+import com.gzlg.slms.service.ReviewService;
+import com.gzlg.slms.service.impl.ReviewServiceImpl;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
@@ -27,6 +29,7 @@ public class BookDetailServlet extends HttpServlet {
 
     private final BookService bookService = new BookServiceImpl();
     private final BorrowService borrowService = new BorrowServiceImpl();
+    private final ReviewService reviewService = new ReviewServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -54,6 +57,9 @@ public class BookDetailServlet extends HttpServlet {
 
         request.setAttribute("book", book);
         request.setAttribute("quota", quota);
+        request.setAttribute("reviewList", reviewService.listByBook(bookId));
+        request.setAttribute("avgRating", reviewService.avgRating(bookId));
+        request.setAttribute("reviewCount", reviewService.countByBook(bookId));
         request.getRequestDispatcher("/reader/bookDetail.jsp").forward(request, response);
     }
 

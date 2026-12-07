@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>提示 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=11">
 </head>
 <body>
 <div class="auth-wrap">

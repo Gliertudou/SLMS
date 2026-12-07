@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>图书管理 - 广州理工学院图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=2">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=11">
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -61,8 +61,8 @@
             <div class="field">
                 <label for="cover">封面（jpg/png）</label>
                 <input class="input" type="file" id="cover" name="cover" accept=".jpg,.png">
-                <c:if test="${book != null && book.cover != null}">
-                    <p class="hint">当前封面：<img class="book-cover" src="${ctx}${book.cover}" alt="封面">（不选择文件则保留原封面）</p>
+                <c:if test="${book != null}">
+                    <p class="hint">当前封面：<span class="book-cover cover-g${book.bookId % 6}"><span class="cover-title">${book.title}</span></span>（不选择文件则保留原封面）</p>
                 </c:if>
             </div>
             <button class="btn btn-primary" type="submit">${book == null ? '新增' : '保存修改'}</button>
@@ -90,9 +90,9 @@
                 <tr>
                     <td>${b.bookId}</td>
                     <td>
-                        <c:if test="${b.cover != null}">
-                            <img class="book-cover" src="${ctx}${b.cover}" alt="封面">
-                        </c:if>
+                        <div class="book-cover cover-g${b.bookId % 6}">
+                            <span class="cover-title">${b.title}</span>
+                        </div>
                     </td>
                     <td>${b.isbn}</td>
                     <td>${b.title}</td>

@@ -122,6 +122,20 @@ CREATE TABLE operation_log (
     create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '操作时间'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='操作日志表';
 
+-- 9. 图书评论表（星级打分 + 评论区）
+CREATE TABLE review (
+    review_id   INT AUTO_INCREMENT PRIMARY KEY COMMENT '评论ID',
+    book_id     INT NOT NULL COMMENT '图书ID',
+    reader_id   INT NOT NULL COMMENT '读者ID',
+    rating      TINYINT NOT NULL COMMENT '评分(1-5星)',
+    content     VARCHAR(500) COMMENT '评论内容',
+    create_time DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '评论时间',
+    CONSTRAINT fk_review_book   FOREIGN KEY (book_id)   REFERENCES book(book_id),
+    CONSTRAINT fk_review_reader FOREIGN KEY (reader_id) REFERENCES reader(reader_id),
+    CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5),
+    INDEX idx_review_book (book_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图书评论表';
+
 -- ================= 测试数据 =================
 -- 管理员（密码 SHA-256：admin）
 INSERT INTO admin (admin_id, username, password, real_name, role, status) VALUES

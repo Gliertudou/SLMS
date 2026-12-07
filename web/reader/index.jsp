@@ -11,7 +11,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>读者中心</h1>
         <p class="sub">欢迎回来，${sessionScope.reader.name}</p>
@@ -116,6 +115,7 @@
             </a>
         </div>
     </div>
+</main>
 </div>
 </body>
 </html>

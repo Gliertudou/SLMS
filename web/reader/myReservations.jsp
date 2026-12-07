@@ -13,7 +13,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>我的预约</h1>
         <p class="sub">查看和管理你的预约记录</p>
@@ -78,6 +77,7 @@
             </table>
         </div>
     </div>
+</main>
 </div>
 </body>
 </html>

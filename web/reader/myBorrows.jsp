@@ -16,7 +16,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>我的借阅</h1>
         <p class="sub">共 ${pageBean.totalCount} 条记录，每页 ${pageBean.pageSize} 条，当前第 ${pageBean.pageNo}/${pageBean.totalPages} 页</p>
@@ -162,6 +161,7 @@
             </div>
         </c:if>
     </div>
+</main>
 </div>
 </body>
 </html>

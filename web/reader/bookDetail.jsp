@@ -16,7 +16,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>图书详情</h1>
         <p class="sub">查看图书信息、藏量与借阅额度</p>
@@ -162,6 +161,7 @@
             </c:choose>
         </div>
     </div>
+</main>
 </div>
 </body>
 </html>

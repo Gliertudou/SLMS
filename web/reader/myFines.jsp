@@ -13,7 +13,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>我的罚金</h1>
         <p class="sub">查看并缴纳你的图书罚金</p>
@@ -80,6 +79,7 @@
             </table>
         </div>
     </div>
+</main>
 </div>
 
 <%-- 扫码支付弹窗（模拟支付） --%>

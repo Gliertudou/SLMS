@@ -13,7 +13,6 @@
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
-<div class="container">
     <div class="page-head">
         <h1>信用分流水</h1>
         <p class="sub">查看信用分变动与借阅额度</p>
@@ -77,6 +76,7 @@
             </table>
         </div>
     </div>
+</main>
 </div>
 </body>
 </html>

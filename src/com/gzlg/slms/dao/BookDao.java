@@ -5,9 +5,20 @@ import com.gzlg.slms.entity.Book;
 import java.util.List;
 
 /**
- * 图书数据访问接口
+ * 图书数据访问接口（组员B：读者端检索；组员C：后台 CRUD/藏量）
  */
 public interface BookDao {
+
+    // ==================== 组员B：读者端检索 ====================
+
+    List<Book> search(String title, String author, String category,
+                      boolean onlyAvailable, int offset, int limit);
+
+    int countSearch(String title, String author, String category, boolean onlyAvailable);
+
+    List<String> listCategories();
+
+    // ==================== 组员C：后台 CRUD/藏量 ====================
 
     int insert(Book book);
 
@@ -16,8 +27,6 @@ public interface BookDao {
     int delete(int bookId);
 
     int updateStatus(int bookId, int status);
-
-    Book findById(int bookId);
 
     Book findByIsbn(String isbn);
 
@@ -32,4 +41,11 @@ public interface BookDao {
      * 更新藏量与状态（增加藏量/遗失登记/损坏报损时使用）
      */
     int updateStock(int bookId, int totalCopies, int availableCount, int status);
+
+    // ==================== 共用 ====================
+
+    /**
+     * 按主键查询（B/C 共用：详情页、借书校验、后台编辑回填）
+     */
+    Book findById(int bookId);
 }

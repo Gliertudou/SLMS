@@ -48,7 +48,7 @@ public class BookManageServlet extends HttpServlet {
         // 编辑模式：按 bookId 回填表单
         int bookId = parseInt(request.getParameter("bookId"), 0);
         if (bookId > 0) {
-            Book book = bookService.getById(bookId);
+            Book book = bookService.findById(bookId);
             if (book != null) {
                 request.setAttribute("book", book);
             }
@@ -111,7 +111,7 @@ public class BookManageServlet extends HttpServlet {
             }
         } else if ("delete".equals(action)) {
             int bookId = parseInt(request.getParameter("bookId"), 0);
-            Book old = bookService.getById(bookId);
+            Book old = bookService.findById(bookId);
             result = bookService.delete(bookId);
             if (result.isSuccess()) {
                 logOp = "删除图书";
@@ -121,7 +121,7 @@ public class BookManageServlet extends HttpServlet {
         } else if ("offShelf".equals(action) || "onShelf".equals(action)) {
             int bookId = parseInt(request.getParameter("bookId"), 0);
             int status = "offShelf".equals(action) ? 0 : 1;
-            Book old = bookService.getById(bookId);
+            Book old = bookService.findById(bookId);
             result = bookService.updateStatus(bookId, status);
             if (result.isSuccess()) {
                 logOp = "修改图书状态";
@@ -131,7 +131,7 @@ public class BookManageServlet extends HttpServlet {
         } else if ("increaseStock".equals(action)) {
             int bookId = parseInt(request.getParameter("bookId"), 0);
             int quantity = parseInt(request.getParameter("quantity"), 0);
-            Book old = bookService.getById(bookId);
+            Book old = bookService.findById(bookId);
             result = bookService.increaseStock(bookId, quantity);
             if (result.isSuccess()) {
                 logOp = "增加藏量";
@@ -140,7 +140,7 @@ public class BookManageServlet extends HttpServlet {
             }
         } else if ("reportLoss".equals(action)) {
             int bookId = parseInt(request.getParameter("bookId"), 0);
-            Book old = bookService.getById(bookId);
+            Book old = bookService.findById(bookId);
             result = bookService.reportLoss(bookId);
             if (result.isSuccess()) {
                 logOp = "遗失登记";
@@ -149,7 +149,7 @@ public class BookManageServlet extends HttpServlet {
             }
         } else if ("reportDamage".equals(action)) {
             int bookId = parseInt(request.getParameter("bookId"), 0);
-            Book old = bookService.getById(bookId);
+            Book old = bookService.findById(bookId);
             result = bookService.reportDamage(bookId);
             if (result.isSuccess()) {
                 logOp = "损坏报损";

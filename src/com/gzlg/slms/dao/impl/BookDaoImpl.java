@@ -14,8 +14,76 @@ import java.util.List;
 
 /**
  * 图书数据访问实现（JDBC + PreparedStatement 防注入）
+ * 组员B：读者端检索；组员C：后台 CRUD/藏量
  */
 public class BookDaoImpl implements BookDao {
+
+    // ==================== 组员B：读者端检索 ====================
+
+    @Override
+    public List<Book> search(String title, String author, String category,
+                             boolean onlyAvailable, int offset, int limit) {
+        List<Object> params = new ArrayList<Object>();
+        String sql = "SELECT book_id, isbn, title, author, publisher, category, publish_date, "
+                + "total_copies, borrowed_count, available_count, cover, status, create_time "
+                + "FROM book"
+                + buildWhere(title, author, category, onlyAvailable, params)
+                + " ORDER BY book_id ASC LIMIT ? OFFSET ?";
+        params.add(limit);
+        params.add(offset);
+
+        List<Book> books = new ArrayList<Book>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            bindParams(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    books.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return books;
+    }
+
+    @Override
+    public int countSearch(String title, String author, String category, boolean onlyAvailable) {
+        List<Object> params = new ArrayList<Object>();
+        String sql = "SELECT COUNT(*) FROM book"
+                + buildWhere(title, author, category, onlyAvailable, params);
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            bindParams(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public List<String> listCategories() {
+        String sql = "SELECT DISTINCT category FROM book "
+                + "WHERE status = 1 AND category IS NOT NULL AND category <> '' ORDER BY category";
+        List<String> categories = new ArrayList<String>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                categories.add(rs.getString(1));
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return categories;
+    }
+
+    // ==================== 组员C：后台 CRUD/藏量 ====================
 
     @Override
     public int insert(Book book) {
@@ -107,23 +175,6 @@ public class BookDaoImpl implements BookDao {
     }
 
     @Override
-    public Book findById(int bookId) {
-        String sql = "SELECT * FROM book WHERE book_id = ?";
-        try (Connection conn = DBUtil.getConnection();
-             PreparedStatement ps = conn.prepareStatement(sql)) {
-            ps.setInt(1, bookId);
-            try (ResultSet rs = ps.executeQuery()) {
-                if (rs.next()) {
-                    return mapRow(rs);
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-        return null;
-    }
-
-    @Override
     public Book findByIsbn(String isbn) {
         String sql = "SELECT * FROM book WHERE isbn = ?";
         try (Connection conn = DBUtil.getConnection();
@@ -146,7 +197,7 @@ public class BookDaoImpl implements BookDao {
         String sql = has
                 ? "SELECT * FROM book WHERE isbn LIKE ? OR title LIKE ? OR author LIKE ? ORDER BY book_id DESC"
                 : "SELECT * FROM book ORDER BY book_id DESC";
-        List<Book> list = new ArrayList<>();
+        List<Book> list = new ArrayList<Book>();
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             if (has) {
@@ -197,6 +248,70 @@ public class BookDaoImpl implements BookDao {
             e.printStackTrace();
         }
         return 0;
+    }
+
+    // ==================== 共用 ====================
+
+    @Override
+    public Book findById(int bookId) {
+        String sql = "SELECT * FROM book WHERE book_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, bookId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return mapRow(rs);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return null;
+    }
+
+    /**
+     * 拼接公共 WHERE 子句（读者端固定只看上架图书）
+     */
+    private String buildWhere(String title, String author, String category,
+                              boolean onlyAvailable, List<Object> params) {
+        StringBuilder where = new StringBuilder(" WHERE status = 1");
+        if (isNotBlank(title)) {
+            where.append(" AND title LIKE ?");
+            params.add(like(title));
+        }
+        if (isNotBlank(author)) {
+            where.append(" AND author LIKE ?");
+            params.add(like(author));
+        }
+        if (isNotBlank(category)) {
+            where.append(" AND category LIKE ?");
+            params.add(like(category));
+        }
+        if (onlyAvailable) {
+            where.append(" AND available_count > 0");
+        }
+        return where.toString();
+    }
+
+    private void bindParams(PreparedStatement ps, List<Object> params) throws SQLException {
+        for (int i = 0; i < params.size(); i++) {
+            ps.setObject(i + 1, params.get(i));
+        }
+    }
+
+    /**
+     * 模糊查询参数：转义 % _ \ ，避免用户输入通配符把全表搜出来
+     */
+    private String like(String keyword) {
+        String escaped = keyword.trim()
+                .replace("\\", "\\\\")
+                .replace("%", "\\%")
+                .replace("_", "\\_");
+        return "%" + escaped + "%";
+    }
+
+    private boolean isNotBlank(String s) {
+        return s != null && s.trim().length() > 0;
     }
 
     private Book mapRow(ResultSet rs) throws SQLException {

@@ -76,3 +76,84 @@ SLMS/
 - 预约仅当可借数量为 0 时允许；还书时若存在等待预约，可借数量置为预约保留并通知队首。
 - 续借仅在未逾期、无有效预约、续借次数未达上限时允许。
 - 借书校验顺序：可用额度 → 信用档位 → 停借状态 → 该书可借数量 → 本人是否已借同一 ISBN 未还。
+- 逾期罚金阶梯计费：逾期 1—7 天 0.20 元/天，8—14 天 0.50 元/天，15 天及以上 1.00 元/天，按天累加。
+
+## 八、读者借阅模块实现说明（组员B）
+
+### 1. 页面与路由
+
+| 路径 | 控制器 | 视图 | 说明 |
+|---|---|---|---|
+| `/reader/books` | BookSearchServlet | `reader/bookList.jsp` | 组合条件检索、仅看可借、每页 10 条 |
+| `/reader/book?id=` | BookDetailServlet | `reader/bookDetail.jsp` | 详情：封面、书目、总藏/可借/在借、额度 |
+| `/reader/borrow`（POST） | BorrowServlet | 重定向回详情 | 借书，五步校验 |
+| `/reader/myborrows` | MyBorrowServlet | `reader/myBorrows.jsp` | 仅本人记录、逾期与罚金 |
+| `/reader/return`（POST） | ReturnServlet | 重定向回我的借阅 | 还书 |
+| `/reader/renew`（POST） | RenewServlet | 重定向回我的借阅 | 续借 |
+
+以上路径均在 `LoginFilter` 保护的 `/reader/*` 下；写操作统一 POST + 重定向（PRG），并配合 Session 一次性提示避免刷新重复提交。
+
+### 2. 代码结构
+
+| 类 | 职责 |
+|---|---|
+| `common/PageBean` | 通用分页对象，页码纠偏（0/负数/超页/非数字） |
+| `common/BorrowRule` | 借阅规则：信用档位、档位上限、借期、续借上限 |
+| `common/FineRule` | 逾期天数（自然日）与阶梯罚金计算 |
+| `common/BorrowQuota`、`BorrowItem` | 额度快照、借阅列表行数据（含逾期天数/罚金/可否续借） |
+| `dao/BookDao` | 检索、计数、分类、按主键查询 |
+| `dao/BorrowDao` | 借书/还书/续借事务，预约保留与罚金写入 |
+| `dao/ReaderCreditDao` | 取读者最新信用分与状态（不改动 A 的 ReaderDao） |
+| `service/BookService`、`BorrowService` | 检索与借阅业务，规则判断集中在此 |
+
+### 3. 关键业务实现
+
+**可用额度不落库**：数据库无「可借上限」字段，额度由规则实时推导，避免冗余字段与信用分不同步：
+
+```
+档位上限：信用分 ≥90 → 5 本；80—89 → 4 本；60—79 → 3 本；<60 → 0 本（不可借）
+可用额度 = 档位上限 − 未还记录数（borrow_record.status IN (1,3)）
+```
+
+**借书五步校验**：额度 → 档位 → 停借 → 该书可借数 → 同 ISBN 未还；通过后单事务完成 `borrowed_count+1`、`available_count-1`、插入借阅记录（借期 30 天）。库存更新带 `available_count > 0` 条件，防止并发超借。
+
+**还书**：按自然日计算逾期，生成 `fine`（未缴）记录；若同一 `borrow_id` 已有罚金则不重复生成；回补库存，若该书存在等待预约则该复本转为「预约保留」（不增加可借数）并通知队首（`reservation.status=2` + `notify_time`）。
+
+**库存不变量**：`total_copies = borrowed_count + available_count + 预约保留本数（reservation.status IN (1,2)）`。
+
+**续借**：未逾期、无有效预约（等待/已通知）、续借次数 < 1、状态为借出中；在原到期日基础上延长 30 天并回显新到期日。更新使用 `WHERE renew_count < ?` 条件，防止重复点击并发续借。
+
+**检索安全**：动态 SQL 只拼条件骨架，取值全部走 `PreparedStatement`；对 `%`、`_`、`\` 转义，避免通配符导致全表扫描；页面回显统一 `fn:escapeXml`。
+
+### 4. 对外接口 `BorrowService`（供柜台代借代还与预约模块复用）
+
+| 方法 | 说明 |
+|---|---|
+| `borrow(readerId, bookId)` | 借书（五步校验，单事务） |
+| `borrowForReserved(readerId, bookId)` | 预约取书（要求本人预约状态为「已通知」；预约置已完成，只增加在借数） |
+| `returnBook(readerId, borrowId)` | 读者还书（校验记录归属） |
+| `returnByBorrowId(borrowId)` | 柜台代还（不校验归属，仅限后台 `/admin/*` 调用） |
+| `renew(readerId, borrowId)` | 续借 |
+| `quota(readerId)` | 额度快照 |
+| `pageMyBorrows(readerId, pageNo)` | 某读者借阅记录分页 |
+
+约定：实现类无状态、不依赖 Session、写操作已在内部完成事务提交，调用方不要重复包事务；返回统一为 `Result`（success / msg / data）。
+
+### 5. 数据一致性巡检 SQL
+
+```sql
+SELECT b.book_id, b.total_copies, b.borrowed_count, b.available_count,
+       (SELECT COUNT(*) FROM borrow_record r WHERE r.book_id = b.book_id AND r.status IN (1,3)) AS active_borrow,
+       (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status IN (1,2))  AS reserved,
+       CASE WHEN b.total_copies = b.borrowed_count + b.available_count
+                 + (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status IN (1,2))
+            THEN 'OK' ELSE 'MISMATCH' END AS invariant
+FROM book b ORDER BY b.book_id;
+```
+
+### 6. 已知事项
+
+- 初始数据中 `reservation#1`（预约 book_id=2）为「等待」，但 book2 库存 `3 = 3 + 0`，无对应保留本，巡检会报 `MISMATCH`；保留本在还书时才产生，建议修正种子数据（修改该预约初始状态或 book2 初始在借数）。未改动组长的建表脚本。
+- `DBUtil` 中数据库账号密码为明文，且 `.idea/`、`SLMS.iml` 曾被加入版本控制；建议后续抽离本地配置并由组长统一处理 `.gitignore`。
+- 预约取书暂无页面入口，由组员D 的预约模块调用 `BorrowService.borrowForReserved`。
+

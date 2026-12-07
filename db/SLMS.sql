@@ -268,3 +268,45 @@ INSERT INTO credit_log (log_id, reader_id, change_value, credit_after, reason, c
 INSERT INTO operation_log (op_id, admin_id, admin_name, operation, detail, ip, create_time) VALUES
 (1, 1, 'admin', '新增图书', '新增图书《操作系统》ISBN=978-7-111-00006', '127.0.0.1', '2026-12-01 09:00:00'),
 (2, 1, 'admin', '登录系统', '超级管理员登录后台', '127.0.0.1', '2026-12-01 09:01:00');
+
+-- ============================================================
+-- 完整功能测试账户
+-- 读者：13900000006 / abc123（姓名：测试读者，信用分 90，可借上限 5 本）
+-- 覆盖：借阅、续借、还书、逾期罚金自动生成、预约排队、取消预约、
+--       预约取书、罚金扫码缴纳、信用分流水、星级评分与评论
+-- ============================================================
+INSERT INTO reader (reader_id, card_no, phone, password, name, gender, email, college, credit_score, status) VALUES
+(6, 'R10006', '13900000006', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '测试读者', '男', 'test@example.com', '计算机学院', 90, 1);
+
+-- 图书库存调整（仅调整被测图书，保持库存约束一致）
+UPDATE book SET borrowed_count = 1, available_count = 0 WHERE book_id = 8;  -- 1 册在借 + 1 册预约保留（预约取书场景）
+UPDATE book SET borrowed_count = 1, available_count = 2 WHERE book_id = 9;  -- 1 册在借（续借场景）
+UPDATE book SET borrowed_count = 1, available_count = 2 WHERE book_id = 10; -- 1 册逾期未还（还书生成罚金场景）
+
+-- 借阅记录
+INSERT INTO borrow_record (borrow_id, reader_id, book_id, borrow_date, due_date, return_date, renew_count, status) VALUES
+(11, 2, 8,  '2026-11-01 10:00:00', '2026-12-01 10:00:00', NULL, 0, 1),   -- 他人借出，另一复本已预约保留
+(12, 6, 9,  '2026-11-25 10:00:00', '2026-12-25 10:00:00', NULL, 0, 1),   -- 未逾期，可续借
+(13, 6, 10, '2026-10-01 10:00:00', '2026-10-31 10:00:00', NULL, 0, 3),   -- 逾期未还，还书自动生成罚金
+(14, 6, 11, '2026-09-01 10:00:00', '2026-10-01 10:00:00', '2026-09-20 10:00:00', 0, 2); -- 已归还历史
+
+-- 预约：1 条等待中（可取消），1 条已通知（可取书）
+INSERT INTO reservation (reservation_id, reader_id, book_id, reserve_time, status, notify_time) VALUES
+(3, 6, 2, '2026-12-03 10:00:00', 1, NULL),
+(4, 6, 8, '2026-11-28 10:00:00', 2, '2026-11-30 09:00:00');
+
+-- 罚金：1 条未缴（可扫码支付），1 条已缴
+INSERT INTO fine (fine_id, reader_id, borrow_id, amount, status, reason, create_time, pay_time) VALUES
+(2, 6, 14, 3.00, 1, '逾期归还罚金', '2026-09-21 10:00:00', NULL),
+(3, 6, 14, 2.00, 2, '逾期归还罚金', '2026-09-21 10:00:00', '2026-09-21 12:00:00');
+
+-- 信用流水（初始 100，逾期扣 10，当前 90）
+INSERT INTO credit_log (log_id, reader_id, change_value, credit_after, reason, create_time) VALUES
+(7, 6, 100, 100, '注册初始信用分', '2026-09-01 09:00:00'),
+(8, 6, -10, 90,  '逾期归还扣分',   '2026-09-21 10:00:00');
+
+-- 评分评论（可测试重复提交更新评价）
+INSERT INTO review (book_id, reader_id, rating, content, create_time) VALUES
+(9,  6, 5, '经典设计模式著作，值得反复翻阅。', '2026-11-20 15:00:00'),
+(21, 6, 4, '文字质朴却极具力量，一口气读完。',   '2026-11-22 16:30:00');
+

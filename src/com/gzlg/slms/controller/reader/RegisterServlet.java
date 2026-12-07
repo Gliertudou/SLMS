@@ -11,6 +11,7 @@ import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.net.URLEncoder;
 
 /**
  * 读者注册
@@ -61,8 +62,9 @@ public class RegisterServlet extends HttpServlet {
 
         Result result = readerService.register(reader);
         if (result.isSuccess()) {
-            // 注册成功，重定向到登录页（避免刷新重复提交）
-            response.sendRedirect(request.getContextPath() + "/login?msg=注册成功，请登录");
+            // 注册成功，重定向到登录页（避免刷新重复提交）；中文参数需 URL 编码
+            String msg = URLEncoder.encode("注册成功，请登录", "UTF-8");
+            response.sendRedirect(request.getContextPath() + "/login?msg=" + msg);
         } else {
             forwardWithMsg(request, response, result.getMsg());
         }

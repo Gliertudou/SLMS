@@ -2,40 +2,33 @@
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
 <!DOCTYPE html>
-<html>
+<html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>统计报表（柱状图） - 广州理工学院图书馆借阅管理系统</title>
-    <style>
-        .chart-wrap { margin: 16px 0; padding: 12px 16px; border: 1px solid #ddd; background: #fff; }
-        .chart { display: flex; align-items: flex-end; gap: 18px; padding: 12px 8px 0;
-                 height: 260px; border-bottom: 2px solid #555; overflow-x: auto; }
-        .group { display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-                 height: 100%; flex: 0 0 auto; }
-        .bars { display: flex; align-items: flex-end; gap: 4px; }
-        .bar { width: 22px; height: 0; background: #1f4e79; }
-        .bar.c2 { background: #e67e22; }
-        .bar.c3 { background: #27ae60; }
-        .xlabel { margin-top: 6px; font-size: 11px; color: #555; max-width: 90px;
-                  word-break: break-all; text-align: center; }
-        .legend { margin: 0 0 6px; font-size: 12px; color: #555; }
-        .legend i { display: inline-block; width: 12px; height: 12px; margin: 0 4px 0 12px; }
-    </style>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css">
 </head>
 <body>
-<h2>统计报表（柱状图）</h2>
-<p>
-    <a href="${ctx}/admin/statistics">表格视图</a> |
-    <a href="${ctx}/admin/index.jsp">返回后台首页</a>
-</p>
-
-<h3>一、图书藏量与在借量对比</h3>
-<div class="chart-wrap">
-    <div class="legend">
-        藏量：<i style="background:#1f4e79"></i>　在借量：<i style="background:#e67e22"></i>
+<%@ include file="/common/admin-nav.jsp" %>
+    <div class="page-head">
+        <h1>统计报表（柱状图）</h1>
+        <p class="sub">图书藏量与借还量的可视化对比</p>
     </div>
-    <div class="chart" id="stockChart">
-        <c:forEach items="${stockList}" var="b">
+
+    <div class="actions">
+        <a class="btn btn-plain" href="${ctx}/admin/statistics">表格视图</a>
+        <a class="btn btn-plain" href="${ctx}/admin/index.jsp">返回后台首页</a>
+    </div>
+
+    <div class="card">
+        <div class="card-header"><h2>一、图书藏量与在借量对比</h2></div>
+        <div class="chart-legend">
+            <span>藏量：<i class="swatch c1"></i></span>
+            <span>在借量：<i class="swatch c2"></i></span>
+        </div>
+        <div class="chart" id="stockChart">
+            <c:forEach items="${stockList}" var="b">
             <div class="group" data-v1="${b.totalCopies}" data-v2="${b.borrowedCount}">
                 <div class="bars">
                     <div class="bar"></div>
@@ -43,17 +36,18 @@
                 </div>
                 <div class="xlabel">${b.title}</div>
             </div>
-        </c:forEach>
+            </c:forEach>
+        </div>
     </div>
-</div>
 
-<h3>二、按日借还量</h3>
-<div class="chart-wrap">
-    <div class="legend">
-        借出量：<i style="background:#1f4e79"></i>　归还量：<i style="background:#27ae60"></i>
-    </div>
-    <div class="chart" id="dailyChart">
-        <c:forEach items="${dailyStat}" var="d">
+    <div class="card">
+        <div class="card-header"><h2>二、按日借还量</h2></div>
+        <div class="chart-legend">
+            <span>借出量：<i class="swatch c1"></i></span>
+            <span>归还量：<i class="swatch c3"></i></span>
+        </div>
+        <div class="chart" id="dailyChart">
+            <c:forEach items="${dailyStat}" var="d">
             <div class="group" data-v1="${d.borrowCount}" data-v2="${d.returnCount}">
                 <div class="bars">
                     <div class="bar"></div>
@@ -61,35 +55,37 @@
                 </div>
                 <div class="xlabel">${d.date}</div>
             </div>
-        </c:forEach>
+            </c:forEach>
+        </div>
     </div>
-</div>
 
-<script>
-    // 柱高度归一化：取该图表两列数值最大值，映射到 200px
-    function renderChart(id) {
-        var el = document.getElementById(id);
-        var groups = el.querySelectorAll('.group');
-        if (groups.length === 0) {
-            el.innerHTML = '<p style="color:#888;">暂无数据</p>';
-            return;
+    <script>
+        // 柱高度归一化：取该图表两列数值最大值，映射到 200px
+        function renderChart(id) {
+            var el = document.getElementById(id);
+            var groups = el.querySelectorAll('.group');
+            if (groups.length === 0) {
+                el.innerHTML = '<p class="chart-empty">暂无数据</p>';
+                return;
+            }
+            var max = 1;
+            groups.forEach(function (g) {
+                var v1 = parseInt(g.getAttribute('data-v1'), 10) || 0;
+                var v2 = parseInt(g.getAttribute('data-v2'), 10) || 0;
+                max = Math.max(max, v1, v2);
+            });
+            groups.forEach(function (g) {
+                var bars = g.querySelectorAll('.bar');
+                var v1 = parseInt(g.getAttribute('data-v1'), 10) || 0;
+                var v2 = parseInt(g.getAttribute('data-v2'), 10) || 0;
+                bars[0].style.height = Math.round(v1 / max * 200) + 'px';
+                bars[1].style.height = Math.round(v2 / max * 200) + 'px';
+            });
         }
-        var max = 1;
-        groups.forEach(function (g) {
-            var v1 = parseInt(g.getAttribute('data-v1'), 10) || 0;
-            var v2 = parseInt(g.getAttribute('data-v2'), 10) || 0;
-            max = Math.max(max, v1, v2);
-        });
-        groups.forEach(function (g) {
-            var bars = g.querySelectorAll('.bar');
-            var v1 = parseInt(g.getAttribute('data-v1'), 10) || 0;
-            var v2 = parseInt(g.getAttribute('data-v2'), 10) || 0;
-            bars[0].style.height = Math.round(v1 / max * 200) + 'px';
-            bars[1].style.height = Math.round(v2 / max * 200) + 'px';
-        });
-    }
-    renderChart('stockChart');
-    renderChart('dailyChart');
-</script>
+        renderChart('stockChart');
+        renderChart('dailyChart');
+    </script>
+</main>
+</div>
 </body>
 </html>

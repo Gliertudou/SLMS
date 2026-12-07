@@ -3,6 +3,7 @@ package com.gzlg.slms.service.impl;
 import com.gzlg.slms.dao.CreditLogDao;
 import com.gzlg.slms.dao.impl.CreditLogDaoImpl;
 import com.gzlg.slms.entity.CreditLog;
+import com.gzlg.slms.service.CreditService;
 
 import java.util.ArrayList;
 import java.util.List;

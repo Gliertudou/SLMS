@@ -4,6 +4,7 @@ import com.gzlg.slms.common.Result;
 import com.gzlg.slms.dao.FineDao;
 import com.gzlg.slms.dao.impl.FineDaoImpl;
 import com.gzlg.slms.entity.Fine;
+import com.gzlg.slms.service.FineService;
 
 import java.util.ArrayList;
 import java.util.List;

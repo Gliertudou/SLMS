@@ -43,4 +43,20 @@ public interface ReaderService {
      * 注销：校验无在借、无未缴罚金后置为注销(2)
      */
     Result cancel(int readerId);
+
+    /**
+     * 管理员重置读者密码为默认值 abc123
+     */
+    Result resetPassword(int readerId);
+
+    /**
+     * 读者修改个人资料（姓名、邮箱）
+     * 成功时 data 为更新后的 Reader
+     */
+    Result updateProfile(int readerId, String name, String email);
+
+    /**
+     * 读者修改密码（校验原密码、新密码格式与确认一致性）
+     */
+    Result changePassword(int readerId, String oldPassword, String newPassword, String confirmPassword);
 }

@@ -50,6 +50,16 @@ public interface ReaderDao {
     int updateStatus(int readerId, int status);
 
     /**
+     * 更新个人资料（姓名、邮箱）
+     */
+    int updateProfile(int readerId, String name, String email);
+
+    /**
+     * 更新密码（传入 SHA-256 哈希值）
+     */
+    int updatePassword(int readerId, String password);
+
+    /**
      * 统计读者在借记录数（status=1借出 / 3逾期未还）
      */
     int countActiveBorrows(int readerId);

@@ -155,6 +155,39 @@ public class ReaderDaoImpl implements ReaderDao {
     }
 
     @Override
+    public int updateProfile(int readerId, String name, String email) {
+        String sql = "UPDATE reader SET name = ?, email = ? WHERE reader_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, name);
+            if (email == null || email.isEmpty()) {
+                ps.setNull(2, java.sql.Types.VARCHAR);
+            } else {
+                ps.setString(2, email);
+            }
+            ps.setInt(3, readerId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
+    public int updatePassword(int readerId, String password) {
+        String sql = "UPDATE reader SET password = ? WHERE reader_id = ?";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setString(1, password);
+            ps.setInt(2, readerId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
+    @Override
     public int updateStatus(int readerId, int status) {
         String sql = "UPDATE reader SET status = ? WHERE reader_id = ?";
         try (Connection conn = DBUtil.getConnection();

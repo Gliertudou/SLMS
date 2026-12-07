@@ -162,4 +162,71 @@ public class ReaderServiceImpl implements ReaderService {
         }
         return Result.ok();
     }
+
+    @Override
+    public Result resetPassword(int readerId) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        if (readerDao.updatePassword(readerId, PasswordUtil.sha256("abc123")) <= 0) {
+            return Result.fail("重置密码失败");
+        }
+        return Result.ok("密码已重置为 abc123");
+    }
+
+    @Override
+    public Result updateProfile(int readerId, String name, String email) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        String n = name == null ? "" : name.trim();
+        if (n.isEmpty()) {
+            return Result.fail("姓名不能为空");
+        }
+        if (n.length() > 50) {
+            return Result.fail("姓名不能超过50个字符");
+        }
+        String e = email == null ? "" : email.trim();
+        if (e.length() > 100) {
+            return Result.fail("邮箱不能超过100个字符");
+        }
+        if (!e.isEmpty() && !e.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
+            return Result.fail("邮箱格式不正确");
+        }
+        if (readerDao.updateProfile(readerId, n, e) <= 0) {
+            return Result.fail("保存失败，请重试");
+        }
+        r.setName(n);
+        r.setEmail(e.isEmpty() ? null : e);
+        return Result.ok(r);
+    }
+
+    @Override
+    public Result changePassword(int readerId, String oldPassword, String newPassword, String confirmPassword) {
+        Reader r = readerDao.findById(readerId);
+        if (r == null) {
+            return Result.fail("读者不存在");
+        }
+        if (oldPassword == null || oldPassword.isEmpty()) {
+            return Result.fail("请输入原密码");
+        }
+        if (!PasswordUtil.sha256(oldPassword).equals(r.getPassword())) {
+            return Result.fail("原密码不正确");
+        }
+        if (!PasswordUtil.isValid(newPassword)) {
+            return Result.fail("新密码须为6-16位且同时包含字母和数字");
+        }
+        if (newPassword.equals(oldPassword)) {
+            return Result.fail("新密码不能与原密码相同");
+        }
+        if (confirmPassword == null || !confirmPassword.equals(newPassword)) {
+            return Result.fail("两次输入的新密码不一致");
+        }
+        if (readerDao.updatePassword(readerId, PasswordUtil.sha256(newPassword)) <= 0) {
+            return Result.fail("修改密码失败，请重试");
+        }
+        return Result.ok("密码修改成功");
+    }
 }

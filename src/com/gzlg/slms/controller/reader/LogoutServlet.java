@@ -18,7 +18,11 @@ public class LogoutServlet extends HttpServlet {
             throws IOException {
         HttpSession session = request.getSession(false);
         if (session != null) {
-            session.invalidate(); // 销毁 Session
+            // 只移除读者登录态；若同时登录了管理员则保留管理员，否则销毁 Session
+            session.removeAttribute("reader");
+            if (session.getAttribute("admin") == null) {
+                session.invalidate();
+            }
         }
         response.sendRedirect(request.getContextPath() + "/login");
     }

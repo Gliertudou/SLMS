@@ -19,4 +19,19 @@ public interface FineService {
      * 缴纳一笔本人未缴罚金（模拟缴纳，status 1→2）
      */
     Result pay(int readerId, int fineId);
+
+    /**
+     * 管理员：查询全部罚金（可按状态筛选，null 表示全部）
+     */
+    List<Fine> listAll(Integer status);
+
+    /**
+     * 管理员：手工登记罚金
+     */
+    Result add(Fine fine);
+
+    /**
+     * 管理员：标记罚金已缴
+     */
+    Result markPaid(int fineId);
 }

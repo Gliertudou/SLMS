@@ -25,4 +25,23 @@ public interface FineDao {
      * @return 受影响行数（0 表示不存在/非本人/已缴纳）
      */
     int pay(int fineId, int readerId);
+
+    /**
+     * 管理员：查询全部罚金（含读者名与书名），可按状态筛选（null 表示全部）
+     */
+    List<Fine> findAll(Integer status);
+
+    /**
+     * 管理员：手工登记罚金（reader_id + amount + reason，status=1，borrow_id 为空）
+     *
+     * @return 新增的罚金ID（0 表示失败）
+     */
+    int insert(Fine fine);
+
+    /**
+     * 管理员：标记罚金已缴（status 1→2 并写入 pay_time）
+     *
+     * @return 受影响行数（0 表示不存在/已缴纳）
+     */
+    int markPaid(int fineId);
 }

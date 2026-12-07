@@ -54,4 +54,43 @@ public class FineServiceImpl implements FineService {
         result.setMsg("已缴纳罚金 " + fine.getAmount().toPlainString() + " 元");
         return result;
     }
+
+    @Override
+    public List<Fine> listAll(Integer status) {
+        return fineDao.findAll(status);
+    }
+
+    @Override
+    public Result add(Fine fine) {
+        if (fine.getReaderId() <= 0) {
+            return Result.fail("请选择读者");
+        }
+        if (fine.getAmount() == null || fine.getAmount().compareTo(java.math.BigDecimal.ZERO) <= 0) {
+            return Result.fail("罚金金额必须大于0");
+        }
+        if (fine.getReason() == null || fine.getReason().trim().isEmpty()) {
+            return Result.fail("请填写罚金原因");
+        }
+        fine.setBorrowId(null);
+        fine.setStatus(1);
+        if (fineDao.insert(fine) <= 0) {
+            return Result.fail("登记失败，请稍后重试");
+        }
+        return Result.ok();
+    }
+
+    @Override
+    public Result markPaid(int fineId) {
+        Fine fine = fineDao.findById(fineId);
+        if (fine == null) {
+            return Result.fail("罚金记录不存在");
+        }
+        if (fine.getStatus() != 1) {
+            return Result.fail("该罚金已缴纳，无需重复操作");
+        }
+        if (fineDao.markPaid(fineId) <= 0) {
+            return Result.fail("标记缴纳失败，请稍后重试");
+        }
+        return Result.ok();
+    }
 }

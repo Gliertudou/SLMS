@@ -23,10 +23,14 @@ public class AdminLogoutServlet extends HttpServlet {
         if (session != null) {
             Admin admin = (Admin) session.getAttribute("admin");
             if (admin != null) {
-                // 先记录退出日志，再销毁 Session
+                // 先记录退出日志，再移除管理员登录态
                 OperationLogUtil.log(request, "退出系统", "管理员 " + admin.getUsername() + " 退出后台");
             }
-            session.invalidate();
+            session.removeAttribute("admin");
+            // 若同时登录了读者则保留读者，否则销毁 Session
+            if (session.getAttribute("reader") == null) {
+                session.invalidate();
+            }
         }
         response.sendRedirect(request.getContextPath() + "/admin/login.jsp");
     }

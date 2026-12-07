@@ -23,6 +23,7 @@
         <a href="${pageContext.request.contextPath}/admin/bookManage" class="${path eq '/admin/bookManage' ? 'active' : ''}">图书管理</a>
         <a href="${pageContext.request.contextPath}/admin/counter" class="${path eq '/admin/counter' ? 'active' : ''}">借还柜台</a>
         <a href="${pageContext.request.contextPath}/admin/reservationQueue" class="${path eq '/admin/reservationQueue' ? 'active' : ''}">预约队列</a>
+        <a href="${pageContext.request.contextPath}/admin/fineManage" class="${path eq '/admin/fineManage' ? 'active' : ''}">罚金管理</a>
         <div class="group-title">统计与日志</div>
         <a href="${pageContext.request.contextPath}/admin/statistics" class="${path eq '/admin/statistics' ? 'active' : ''}">统计报表</a>
         <a href="${pageContext.request.contextPath}/admin/operationLog" class="${path eq '/admin/operationLog' ? 'active' : ''}">操作日志</a>

@@ -326,8 +326,8 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 .sidebar a {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 0;
+    justify-content: flex-start;
+    gap: var(--s-2);
     min-height: 44px;
     padding: var(--s-2) var(--s-3);
     margin-bottom: 3px;
@@ -337,8 +337,17 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     font-size: 14px;
     transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease), border-color var(--dur) var(--ease);
 }
-.sidebar:hover a,
-.sidebar:focus-within a { justify-content: flex-start; }
+/* 图标：收起时居中、展开时靠左，用可过渡的 auto margin 驱动，避免 justify-content 硬跳 */
+.sidebar a .nav-ico {
+    margin-left: auto;
+    margin-right: auto;
+    transition: margin var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+}
+.sidebar:hover a .nav-ico,
+.sidebar:focus-within a .nav-ico {
+    margin-left: 0;
+    margin-right: var(--s-2);
+}
 .sidebar a:hover { background: rgba(255, 255, 255, .065); color: var(--text-pure); text-decoration: none; }
 .sidebar a.active {
     background: var(--accent-soft);
@@ -348,17 +357,24 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
 }
 
 .sidebar .nav-label {
-    max-width: 0;
-    margin-left: 0;
+    width: 0;
     opacity: 0;
+    visibility: hidden;
+    transform: translateX(-6px);
     overflow: hidden;
-    transition: max-width 300ms var(--ease), margin-left 300ms var(--ease), opacity 200ms var(--ease);
+    white-space: nowrap;
+    transition: width var(--dur-slow) var(--ease), opacity var(--dur-slow) var(--ease),
+                transform var(--dur-slow) var(--ease), visibility 0s linear var(--dur-slow);
 }
 .sidebar:hover .nav-label,
 .sidebar:focus-within .nav-label {
-    max-width: 160px;
-    margin-left: var(--s-2);
+    width: 152px;
+    max-width: 152px;
     opacity: 1;
+    visibility: visible;
+    transform: translateX(0);
+    transition: width var(--dur-slow) var(--ease), opacity var(--dur-slow) var(--ease),
+                transform var(--dur-slow) var(--ease), visibility 0s;
 }
 .main { flex: 1; min-width: 0; }
 
@@ -1013,10 +1029,17 @@ td.empty { padding: var(--s-6) var(--s-4); }
     .sidebar:hover a,
     .sidebar:focus-within a { justify-content: center; }
     .sidebar .nav-label {
+        width: auto;
         max-width: none;
         margin-left: 0;
         opacity: 1;
+        visibility: visible;
+        transform: none;
         overflow: visible;
+    }
+    .sidebar a .nav-ico {
+        margin-left: 0;
+        margin-right: 0;
     }
 }
 

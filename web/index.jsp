@@ -15,6 +15,12 @@
     <link rel="stylesheet" href="${ctx}/css/app.css?v=22">
     <style>
         /* ===== 落地页专用样式（复用 app.css 设计 token） ===== */
+        /* 平滑滚动 + 锚点偏移（sticky 导航栏高度补偿） */
+        html { scroll-behavior: smooth; }
+        .landing section[id] { scroll-margin-top: 96px; }
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+        }
         .landing {
             background:
                 radial-gradient(1000px 600px at 50% -10%, rgba(157, 253, 0, .12), transparent 60%),
@@ -536,6 +542,41 @@
     <footer>© 2026 广州理工学院图书馆借阅管理系统 · Library as Service</footer>
 
     <script>
+        /* ===== 锚点平滑滚动：拦截 #hash 链接，改用 scrollIntoView 平滑定位 ===== */
+        (function () {
+            var reduced = window.matchMedia
+                && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            if (reduced) return; // 用户偏好减少动效时，回退为浏览器默认跳转
+
+            var OFFSET = 96; // sticky 导航栏高度补偿
+
+            document.addEventListener('click', function (e) {
+                var link = e.target;
+                // 向上查找最近的 a[href^="#"]，兼容文本节点
+                while (link && link !== document && !(link.getAttribute && link.getAttribute('href') && link.getAttribute('href').charAt(0) === '#')) {
+                    link = link.parentNode;
+                }
+                if (!link || link === document) return;
+
+                var id = link.getAttribute('href').slice(1);
+                if (!id) return;
+                var target = document.getElementById(id);
+                if (!target) return;
+
+                e.preventDefault();
+
+                // 记录目标位置并滚动（兼容不支持 scrollTo 选项的旧浏览器）
+                var top = target.getBoundingClientRect().top + window.pageYOffset - OFFSET;
+                if (window.scrollTo && typeof window.scrollTo === 'function') {
+                    try {
+                        window.scrollTo({ top: top, behavior: 'smooth' });
+                    } catch (err) {
+                        window.scrollTo(0, top);
+                    }
+                }
+            });
+        })();
+
         /* ===== Hero 文字探照灯：圆形蒙版 + 深色圆背景跟随鼠标 ===== */
         (function () {
             var spot = document.querySelector('.spotlight');

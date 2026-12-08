@@ -42,3 +42,6 @@ bin/
 !SLMS.iml
 target/
 *.log
+### 本地工作区与数据库备份（不入库） ###
+.workbuddy/
+db/backup/

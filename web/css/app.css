@@ -490,6 +490,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    vertical-align: middle;
     gap: var(--s-2);
     min-height: var(--ctl);
     padding: 0 20px;
@@ -685,6 +686,14 @@ table.list tbody tr:last-child td,
 table.list tbody tr:last-child th { border-bottom: 0; }
 table.list td.num { text-align: right; font-variant-numeric: tabular-nums; font-family: var(--font-mono); }
 table.list a { font-weight: 550; }
+/* 表格内以 <a> 呈现的按钮（如「编辑」）：恢复 .btn 的 flex 居中，覆盖上方 table.list td a 的 inline-block */
+table.list a.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    max-width: none;
+    white-space: nowrap;
+}
 td.ops { min-width: 180px; white-space: nowrap; }
 td.ops .btn, td.ops form { margin: 2px var(--s-2) 2px 0; }
 td.ops form { display: inline-block; vertical-align: middle; }

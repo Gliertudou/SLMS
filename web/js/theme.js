@@ -108,4 +108,74 @@
     } else {
         setupReveal();
     }
+
+    /* ======================================================================
+       页面切换过渡（page transition）
+       站内整页跳转时，旧页先盖一层渐显蒙版，再执行跳转；新页由 CSS
+       的 html.page-enter 规则负责淡入。纯展示层，不拦截表单提交，
+       不改变任何链接的 href、目标或路由语义。
+       ====================================================================== */
+    function setupPageTransition() {
+        // 用户明确要求减少动态时，不做蒙版过渡，保持原生跳转
+        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            return;
+        }
+
+        // 入场动画标记：让新页面内容淡入
+        root.classList.add('page-enter');
+
+        // 注入一个全局蒙版层（惰性创建，不影响既有 DOM 结构）
+        var veil = document.createElement('div');
+        veil.className = 'page-veil';
+        veil.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(veil);
+
+        // 判断是否为「站内整页跳转」链接
+        function isInternalNav(link) {
+            if (!link || link.tagName !== 'A') return false;
+            if (link.target && link.target !== '_self') return false;   // 新窗口
+            if (link.hasAttribute('download')) return false;             // 下载
+            var href = link.getAttribute('href') || '';
+            if (!href) return false;
+            if (href.charAt(0) === '#') return false;                    // 锚点
+            if (/^(javascript:|mailto:|tel:)/i.test(href)) return false; // 伪协议
+            if (/^https?:\/\//i.test(href)) {
+                // 绝对外链：仅在指向本站时才过渡
+                var origin = location.origin;
+                return href.indexOf(origin) === 0;
+            }
+            return true; // 相对路径 / 绝对路径（站内）
+        }
+
+        document.addEventListener('click', function (e) {
+            // 组合键（新标签/下载等）交给浏览器默认行为
+            if (e.defaultPrevented) return;
+            if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+            if (e.button && e.button !== 0) return; // 仅左键
+
+            var link = e.target;
+            while (link && link !== document && !(link.tagName === 'A' && link.hasAttribute('href'))) {
+                link = link.parentNode;
+            }
+            if (!link || link === document) return;
+            if (!isInternalNav(link)) return;
+
+            // 允许业务脚本（如 confirm.js）先 preventDefault 处理确认流程
+            // 若点击已被其它处理器标记处理，则不重复拦截
+            e.preventDefault();
+
+            // 显示蒙版，等待其淡入后跳转
+            veil.classList.add('is-on');
+            setTimeout(function () {
+                // 兜底：若蒙版因某种原因没生效，仍保证跳转
+                window.location.href = link.href;
+            }, 260);
+        });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', setupPageTransition);
+    } else {
+        setupPageTransition();
+    }
 })();

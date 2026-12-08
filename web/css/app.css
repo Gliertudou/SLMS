@@ -1488,6 +1488,61 @@ html[data-theme="light"] .qr-crop .qr-img-light { display: block; }
 }
 
 /* ==========================================================================
+   页面切换过渡（page transition）
+   站内整页跳转时，旧页先盖一层渐显蒙版，新页加载后蒙版渐隐、内容淡入。
+   .page-veil 由 js/theme.js 动态注入，蒙版本身不承载任何业务内容。
+   ========================================================================== */
+.page-veil {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    background: var(--deep-space, #161618);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--dur-slow, .36s) var(--ease);
+}
+/* 蒙版可见态：拦截点击、渐显 */
+.page-veil.is-on {
+    opacity: 1;
+    pointer-events: auto;
+}
+/* 纯色蒙版上的轻量呼吸光点，暗示“正在切换”，不遮挡信息 */
+.page-veil::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    background: var(--brand-amber, #9DFD00);
+    box-shadow: 0 0 18px var(--hover-glow, rgba(157, 253, 0, .4));
+    opacity: 0;
+    transform: scale(.4);
+    transition: opacity .2s var(--ease), transform .2s var(--ease);
+}
+.page-veil.is-on::after {
+    opacity: 1;
+    transform: scale(1);
+}
+
+/* 新页面入场：内容整体淡入上移（配合蒙版渐隐，衔接顺滑） */
+html.page-enter body {
+    animation: page-fade-in var(--dur-slow, .36s) var(--ease) both;
+}
+@keyframes page-fade-in {
+    from { opacity: 0; transform: translateY(12px); }
+    to   { opacity: 1; transform: translateY(0); }
+}
+
+/* 减少动态：关闭页面切换过渡，直接跳转 */
+@media (prefers-reduced-motion: reduce) {
+    .page-veil { display: none; }
+    html.page-enter body { animation: none; }
+}
+
+/* ==========================================================================
    滚动渐出渐入（reveal-on-scroll）
    依赖 js/theme.js 给 <html> 加 .js-reveal 与给元素加 .is-revealed。
    未挂标记时内容完全可见，保证无 JS / 首屏降级正常。

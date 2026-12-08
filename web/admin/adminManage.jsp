@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>账号管理 - 广州理工学院图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=22">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=23">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
     <script src="${pageContext.request.contextPath}/js/confirm.js?v=3"></script>
 </head>

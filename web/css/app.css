@@ -1615,6 +1615,18 @@ html[data-theme="light"] .theme-toggle .ico-moon { display: none; }
     z-index: 400;
 }
 
+/* 无顶栏页面左上角「返回平台首页」悬浮按钮（与右上角 theme-fab 对称） */
+.back-fab {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 400;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.back-fab svg { width: 16px; height: 16px; }
+
 /* ==========================================================================
    亮色主题（橙红主色）
    启用方式：<html data-theme="light">，由 js/theme.js 读写 localStorage

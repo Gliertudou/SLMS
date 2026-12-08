@@ -12,8 +12,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>图书详情 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=25">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=1"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=26">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=2"></script>
     <script src="${pageContext.request.contextPath}/js/confirm.js?v=3"></script>
 </head>
 <body>

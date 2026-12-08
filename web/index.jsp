@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>智慧图书馆借阅管理系统 · Library as Service</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=25">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=26">
     <style>
         /* ===== 落地页专用样式（复用 app.css 设计 token） ===== */
         /* 平滑滚动 + 锚点偏移（sticky 导航栏高度补偿） */
@@ -407,7 +407,7 @@
                 var(--glass-bg);
         }
     </style>
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=1"></script>
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=2"></script>
 </head>
 <body class="landing">
     <nav class="landing-nav">

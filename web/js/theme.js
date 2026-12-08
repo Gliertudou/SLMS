@@ -135,6 +135,7 @@
             if (!link || link.tagName !== 'A') return false;
             if (link.target && link.target !== '_self') return false;   // 新窗口
             if (link.hasAttribute('download')) return false;             // 下载
+            if (link.hasAttribute('data-skip-transition')) return false; // 显式跳过整页过渡（如公告列表切换）
             var href = link.getAttribute('href') || '';
             if (!href) return false;
             if (href.charAt(0) === '#') return false;                    // 锚点
@@ -164,12 +165,12 @@
             // 若点击已被其它处理器标记处理，则不重复拦截
             e.preventDefault();
 
-            // 显示蒙版，等待其淡入后跳转
+            // 显示蒙版，等待其淡入后跳转（快速过渡）
             veil.classList.add('is-on');
             setTimeout(function () {
                 // 兜底：若蒙版因某种原因没生效，仍保证跳转
                 window.location.href = link.href;
-            }, 260);
+            }, 180);
         });
     }
 

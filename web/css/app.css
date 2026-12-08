@@ -1499,7 +1499,7 @@ html[data-theme="light"] .qr-crop .qr-img-light { display: block; }
     background: var(--deep-space, #161618);
     opacity: 0;
     pointer-events: none;
-    transition: opacity var(--dur-slow, .36s) var(--ease);
+    transition: opacity var(--dur, .2s) var(--ease);
 }
 /* 蒙版可见态：拦截点击、渐显 */
 .page-veil.is-on {
@@ -1529,10 +1529,10 @@ html[data-theme="light"] .qr-crop .qr-img-light { display: block; }
 
 /* 新页面入场：内容整体淡入上移（配合蒙版渐隐，衔接顺滑） */
 html.page-enter body {
-    animation: page-fade-in var(--dur-slow, .36s) var(--ease) both;
+    animation: page-fade-in var(--dur, .2s) var(--ease) both;
 }
 @keyframes page-fade-in {
-    from { opacity: 0; transform: translateY(12px); }
+    from { opacity: 0; transform: translateY(8px); }
     to   { opacity: 1; transform: translateY(0); }
 }
 

@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${fn:escapeXml(notice.title)} - 图书馆管理规则公告</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=25">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=26">
     <style>
         body { min-height: 100vh; }
         .notice-page {
@@ -50,6 +50,15 @@
             background: var(--glass-bg);
             -webkit-backdrop-filter: var(--glass-blur);
             backdrop-filter: var(--glass-blur);
+            /* 切换公告时，正文用「侧边栏同款」的横移淡入动效，替代整页蒙版 */
+            animation: notice-article-in var(--dur-slow, .36s) var(--ease) both;
+        }
+        @keyframes notice-article-in {
+            from { opacity: 0; transform: translateX(16px); }
+            to   { opacity: 1; transform: translateX(0); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .notice-article { animation: none; }
         }
         .notice-article .cat {
             display: inline-flex;
@@ -155,7 +164,7 @@
             .notice-article { padding: 28px 22px; }
         }
     </style>
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=1"></script>
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=2"></script>
 </head>
 <body>
     <div class="notice-page">
@@ -196,6 +205,7 @@
                     <c:forEach var="n" items="${noticeList}">
                         <li>
                             <a href="${ctx}/notice?id=${n.noticeId}"
+                               data-skip-transition
                                class="${n.noticeId == notice.noticeId ? 'active' : ''}">
                                 ${fn:escapeXml(n.title)}
                                 <time><fmt:formatDate value="${n.publishTime}" pattern="yyyy-MM-dd"/></time>

@@ -122,6 +122,23 @@ SLMS/
 
 > 根路径为落地页，读者登录入口 `/login`，管理员入口 `/admin/login`。
 
+### 克隆后导入 IDEA（首次配置）
+
+> 仓库不包含 `.idea/` 与 `*.iml`（已在 `.gitignore` 中排除），克隆后 IDEA 里没有模块、Web Facet 和 Artifact，Tomcat 的 `Deployment` 会找不到可添加的工件。按以下步骤手动配置一次即可。
+
+| 步骤 | 操作 |
+|---|---|
+| 1. 打开项目 | `File → Open` 选择项目根目录 |
+| 2. 选择 SDK | `File → Project Structure → Project`，SDK 选 JDK 1.8 |
+| 3. 建模块 | `Project Structure → Modules → + → New Module`（Java），Content Root 指向项目根目录，把 `src` 标记为 **Sources** |
+| 4. 加依赖库 | `Modules → Dependencies → + → JARs or Directories`，选择 `web/WEB-INF/lib` 下 4 个 jar（servlet-api、jsp-api、jstl、mysql-connector-j） |
+| 5. 建 Web Facet | `Project Structure → Facets → + → Web`，Deployment Descriptor 选 `web/WEB-INF/web.xml`，Web Resource Directory 选 `web` |
+| 6. 建 Artifact | `Project Structure → Artifacts → + → Web Application: Exploded → From Modules`，选中该模块；确认 `WEB-INF/classes` 包含模块编译输出 |
+| 7. 配置 Tomcat | `Run → Edit Configurations → + → Tomcat Server → Local`，选本机 Tomcat 9.0；`Deployment → + → Artifact` 选 `SLMS:war exploded`，Application context 填 `/SLMS_war_exploded` |
+| 8. 启动访问 | 启动 Tomcat，访问 `http://localhost:8080/SLMS_war_exploded/` |
+
+> 新增或修改 Servlet（含 `@WebServlet`）后需重启 Tomcat；仅修改 JSP / CSS / JS 时刷新页面即可生效。
+
 ## 七、测试账号
 
 | 角色 | 账号 | 密码 | 说明 |

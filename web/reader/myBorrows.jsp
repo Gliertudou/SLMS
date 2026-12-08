@@ -14,7 +14,7 @@
     <title>我的借阅 - 图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${ctx}/css/app.css?v=22">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
-    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js?v=2"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>

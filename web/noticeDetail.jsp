@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${fn:escapeXml(notice.title)} - 图书馆管理规则公告</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=18">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=19">
     <style>
         body { min-height: 100vh; }
         .notice-page {

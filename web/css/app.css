@@ -279,6 +279,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     margin: 0 auto;
     padding: var(--s-5) var(--s-4) var(--s-6);
     min-height: calc(100vh - 76px);
+    transition: gap var(--dur-slow) var(--ease);
 }
 .sidebar {
     position: sticky;
@@ -299,6 +300,7 @@ button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
     overflow-y: auto;
     white-space: nowrap;
     scrollbar-width: thin;
+    will-change: width;
     transition: width var(--dur-slow) var(--ease);
 }
 .sidebar:hover,
@@ -657,6 +659,8 @@ table.list th, table.list td {
     font-size: var(--text-sm);
     line-height: 1.5;
     color: var(--text);
+    overflow-wrap: anywhere;
+    word-break: break-word;
 }
 table.list th {
     font-size: var(--text-xs);
@@ -665,6 +669,15 @@ table.list th {
     color: var(--text-secondary);
     background: rgba(255, 255, 255, .045);
     white-space: nowrap;
+}
+/* 表格内链接（如书名）：限制最大宽度并截断，超长文本以省略号收尾，防止撑破布局 */
+table.list td a {
+    display: inline-block;
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: middle;
 }
 table.list tbody tr { transition: background-color var(--dur-fast) var(--ease); }
 table.list tbody tr:hover { background: rgba(255, 255, 255, .035); }
@@ -725,7 +738,7 @@ td.ops form { display: inline-block; vertical-align: middle; }
     line-height: 1;
 }
 .alert-ok     { background: var(--success-bg); border-color: var(--success-bd); color: var(--success); }
-.alert-ok::before { content: "✓"; }
+.alert-ok::before { content: "\2713"; }
 .alert-err    { background: var(--danger-bg);  border-color: var(--danger-bd);  color: var(--danger); }
 .alert-err::before { content: "!"; }
 .alert-warn   { background: var(--warning-bg); border-color: var(--warning-bd); color: var(--warning); }
@@ -1268,7 +1281,7 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
     animation: shine-sweep .9s var(--ease);
 }
 .quick-card::after {
-    content: "→";
+    content: "\2192";
     position: absolute;
     top: 20px;
     right: 18px;
@@ -1710,6 +1723,41 @@ textarea.input,
                 border-color var(--theme-dur) var(--theme-ease),
                 box-shadow var(--theme-dur) var(--theme-ease),
                 background var(--theme-dur) var(--theme-ease);
+}
+
+/* 侧边栏：主题过渡覆盖了原有 width 过渡，此处单独补回，保证展开/收起仍平滑 */
+.sidebar {
+    transition: width var(--dur-slow) var(--ease),
+                background-color var(--theme-dur) var(--theme-ease),
+                border-color var(--theme-dur) var(--theme-ease),
+                box-shadow var(--theme-dur) var(--theme-ease),
+                background var(--theme-dur) var(--theme-ease);
+}
+.sidebar a .nav-ico {
+    transition: margin var(--dur-slow) var(--ease), transform var(--dur-slow) var(--ease);
+}
+.sidebar .nav-label {
+    transition: width var(--dur-slow) var(--ease), opacity var(--dur-slow) var(--ease),
+                transform var(--dur-slow) var(--ease), visibility 0s linear var(--dur-slow);
+}
+.sidebar:hover .nav-label,
+.sidebar:focus-within .nav-label {
+    transition: width var(--dur-slow) var(--ease), opacity var(--dur-slow) var(--ease),
+                transform var(--dur-slow) var(--ease), visibility 0s;
+}
+
+/* 按钮与可点击卡片：补回 transform/filter 过渡，悬停反馈不被主题过渡覆盖 */
+.btn {
+    transition: transform var(--dur-fast) var(--ease), background var(--dur) var(--ease),
+                box-shadow var(--dur) var(--ease), filter var(--dur) var(--ease),
+                background-color var(--theme-dur) var(--theme-ease),
+                color var(--theme-dur) var(--theme-ease),
+                border-color var(--theme-dur) var(--theme-ease),
+                opacity var(--dur) var(--ease);
+}
+.quick-card {
+    transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease),
+                background-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
 }
 
 /* 图表条形与二维码等不随主题淡变的装饰元素保持其原有动效，不受上述过渡干扰 */

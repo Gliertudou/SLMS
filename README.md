@@ -56,7 +56,9 @@
 
 ## 三、数据库设计
 
-共 **10 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 测试数据，可直接重建）。
+共 **10 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）。
+
+> 种子数据规模：管理员 5、读者 20、图书 80、借阅记录 60（17 在借 / 8 逾期 / 35 已还）、预约 10、罚金 12、信用流水 22、操作日志 25、评论 180、公告 6。借阅记录与图书库存严格对账，CHECK 约束全部满足。
 
 | 表 | 说明 | 关键约束 |
 |---|---|---|
@@ -83,7 +85,8 @@
 
 ```text
 SLMS/
-├── db/SLMS.sql                       # 建库建表 + 测试数据（80 本图书、完整测试账户）
+├── db/SLMS.sql                       # 建库建表 + 丰富测试数据（80 本图书、20 读者、60 借阅、完整测试账户）
+├── db/测试账户说明.md                  # 完整测试账户清单与场景速查
 ├── sql/updates/                      # 增量迁移脚本
 ├── src/com/gzlg/slms/
 │   ├── entity/                       # 实体 JavaBean（Book / Reader / Fine / Review / Notice ...）
@@ -141,15 +144,26 @@ SLMS/
 
 ## 七、测试账号
 
+> 完整测试账户清单（含信用分档位、场景速查）见 [`db/测试账户说明.md`](db/测试账户说明.md)。
+
+### 内置测试账户（推荐，免验证码）
+
 | 角色 | 账号 | 密码 | 说明 |
 |---|---|---|---|
-| 超级管理员 | `admin` | `admin` | 全部后台功能 |
-| 普通管理员 | `manager` | `admin` | 不含账号管理 |
-| 读者 | `13800000001`（卡号 R10001） | `abc123` | 常规读者 |
-| 完整测试读者 | `13900000006`（卡号 R10006） | `abc123` | 见下节 |
-| 内置测试账户 | `test` | `test123` | **不走数据库，且免图形验证码**；读者 / 管理员两端均可登录，仅供界面浏览 |
+| 读者端 | `test` | `test123` | **免图形验证码**、不走数据库（内存对象 `readerId=0`） |
+| 管理后台 | `test` | `test123` | **免图形验证码**、超级管理员权限（内存对象 `adminId=0`） |
 
-其余读者手机号 `13800000002` ~ `13800000005`，密码均为 `abc123`。
+### 数据库账户（需图形验证码）
+
+| 角色 | 账号 | 密码 | 说明 |
+|---|---|---|---|
+| 超级管理员 | `admin` / `superadmin` | `admin` | 全部后台功能 |
+| 普通管理员 | `manager` / `librarian` | `admin` | 不含账号管理 |
+| 禁用管理员 | `disabled` | `admin` | 用于测试禁用拦截 |
+| 读者（20 个） | 卡号 `R10001`~`R10020` 或手机号 | `abc123` | 覆盖 6 学院、4 信用档位、停借状态 |
+
+> 读者手机号 `13800000001` ~ `13800000020`（其中测试读者为 `13900000006`），密码均为 `abc123`。
+> 管理员密码均为 `admin`。密码规则：6—16 位且同时含字母和数字，SHA-256 加密存储。
 
 ## 八、完整功能测试账户
 
@@ -271,11 +285,13 @@ SLMS/
 ## 十一、数据一致性巡检 SQL
 
 ```sql
+-- 库存不变量：total = borrowed + available + 已通知预约保留本数（status=2）
+-- 注：「等待中(status=1)」预约仅为排队，不占用复本，不计入不变量
 SELECT b.book_id, b.total_copies, b.borrowed_count, b.available_count,
        (SELECT COUNT(*) FROM borrow_record r WHERE r.book_id = b.book_id AND r.status IN (1,3)) AS active_borrow,
-       (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status IN (1,2))  AS reserved,
+       (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status = 2)  AS notified_reserved,
        CASE WHEN b.total_copies = b.borrowed_count + b.available_count
-                 + (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status IN (1,2))
+                 + (SELECT COUNT(*) FROM reservation s WHERE s.book_id = b.book_id AND s.status = 2)
             THEN 'OK' ELSE 'MISMATCH' END AS invariant
 FROM book b ORDER BY b.book_id;
 ```
@@ -284,6 +300,6 @@ FROM book b ORDER BY b.book_id;
 
 - 内置测试账户 `test / test123` 为内存对象（`readerId = 0`），适合界面浏览；借阅、还书、预约、评论等需要真实记录的功能请使用数据库账号。
 - `DBUtil` 中数据库账号密码为明文，实际部署时建议抽离为本地配置。
-- 初始种子数据中 `reservation#1`（预约 book_id=2，等待中）未对应保留复本，巡检会报 `MISMATCH`；属演示数据设定，不影响业务功能。
 - 罚金缴纳为模拟流程，不接真实支付，缴纳后不自动恢复停借状态。
 - 信用分扣减仅体现在种子数据与信用日志中，还书流程当前不做自动扣分。
+- 种子数据中「等待中(status=1)」的预约仅表示排队等待，不占用复本；仅「已通知(status=2)」的预约对应一个已保留复本（体现为 `available_count` 相应减少）。

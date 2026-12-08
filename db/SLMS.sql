@@ -370,7 +370,7 @@ UPDATE book SET borrowed_count = 1, available_count = 2 WHERE book_id = 39;
 -- ---------- 预约（10 条，覆盖 1等待/2已通知/3已取消/4已完成） ----------
 INSERT INTO reservation (reservation_id, reader_id, book_id, reserve_time, status, notify_time) VALUES
 (1, 5, 2, '2026-12-01 10:00:00', 1, NULL),
-(2, 1, 3, '2026-12-02 10:00:00', 2, '2026-12-03 09:00:00'),
+(2, 1, 3, '2026-12-02 10:00:00', 1, NULL),
 (3, 6, 2, '2026-12-03 10:00:00', 1, NULL),
 (4, 6, 8, '2026-11-28 10:00:00', 2, '2026-11-30 09:00:00'),
 (5, 7, 1, '2026-12-04 10:00:00', 1, NULL),

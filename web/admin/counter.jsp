@@ -10,6 +10,7 @@
     <title>借还柜台 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -71,13 +72,13 @@
                         </c:choose>
                     </td>
                     <td class="ops">
-                        <form method="post" action="${ctx}/admin/counter" onsubmit="return confirm('确认归还该书？');">
+                        <form method="post" action="${ctx}/admin/counter" data-confirm="确认归还该书？">
                             <input type="hidden" name="action" value="return">
                             <input type="hidden" name="borrowId" value="${br.borrowId}">
                             <input type="hidden" name="returnIsbn" value="${returnIsbn}">
                             <button class="btn btn-plain btn-sm" type="submit">还书</button>
                         </form>
-                        <form method="post" action="${ctx}/admin/counter" onsubmit="return confirm('确认登记遗失并生成赔偿罚金？将核减该复本库存。');">
+                        <form method="post" action="${ctx}/admin/counter" data-confirm="确认登记遗失并生成赔偿罚金？将核减该复本库存。">
                             <input type="hidden" name="action" value="reportLoss">
                             <input type="hidden" name="borrowId" value="${br.borrowId}">
                             <input type="hidden" name="returnIsbn" value="${returnIsbn}">

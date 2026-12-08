@@ -1408,6 +1408,21 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
 }
 .modal-close:hover { background: var(--danger-bg); color: var(--danger); }
 
+/* 通用确认浮窗（confirm.js） */
+.confirm-card { max-width: 400px; }
+.confirm-msg {
+    margin: 0 0 var(--s-4);
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--text);
+    word-break: break-word;
+}
+.confirm-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s-3);
+}
+
 .modal-amount {
     margin-bottom: var(--s-4);
     text-align: center;

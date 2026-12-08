@@ -14,6 +14,7 @@
     <title>我的借阅 - 图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${ctx}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -91,7 +92,7 @@
                         <td class="ops">
                             <c:if test="${not item.returned}">
                                 <form method="post" action="${ctx}/reader/return"
-                                      onsubmit="return confirm('确认归还该图书？逾期将按阶梯规则产生罚金。');">
+                                      data-confirm="确认归还该图书？逾期将按阶梯规则产生罚金。">
                                     <input type="hidden" name="borrowId" value="${item.record.borrowId}"/>
                                     <button type="submit" class="btn btn-primary btn-sm">还书</button>
                                 </form>
@@ -100,7 +101,7 @@
                             <c:choose>
                                 <c:when test="${item.renewAllowed}">
                                     <form method="post" action="${ctx}/reader/renew"
-                                          onsubmit="return confirm('确认续借该图书？将在原到期日基础上延长。');">
+                                          data-confirm="确认续借该图书？将在原到期日基础上延长。">
                                         <input type="hidden" name="borrowId" value="${item.record.borrowId}"/>
                                         <button type="submit" class="btn btn-plain btn-sm">续借</button>
                                     </form>

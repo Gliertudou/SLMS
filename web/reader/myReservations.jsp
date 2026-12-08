@@ -11,6 +11,7 @@
     <title>我的预约 - 图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${ctx}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -60,7 +61,7 @@
                         <td class="ops">
                             <c:if test="${rv.status == 1}">
                                 <form method="post" action="${ctx}/reader/reservation"
-                                      onsubmit="return confirm('确认取消该预约？取消后排队序号将重排。');">
+                                      data-confirm="确认取消该预约？取消后排队序号将重排。">
                                     <input type="hidden" name="action" value="cancel"/>
                                     <input type="hidden" name="reservationId" value="${rv.reservationId}"/>
                                     <button type="submit" class="btn btn-plain btn-sm">取消预约</button>

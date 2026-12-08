@@ -14,6 +14,7 @@
     <title>图书详情 - 图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${ctx}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -94,14 +95,14 @@
             <c:choose>
                 <c:when test="${book.availableCount == 0}">
                     <form method="post" action="${ctx}/reader/reservation"
-                          onsubmit="return confirm('该书当前可借数量为 0，确认预约排队？');">
+                          data-confirm="该书当前可借数量为 0，确认预约排队？">
                         <input type="hidden" name="action" value="reserve"/>
                         <input type="hidden" name="bookId" value="${book.bookId}"/>
                         <button type="submit" class="btn btn-primary">预约该书</button>
                     </form>
                 </c:when>
                 <c:otherwise>
-                    <form method="post" action="${ctx}/reader/borrow" onsubmit="return confirm('确认借阅该图书？');">
+                    <form method="post" action="${ctx}/reader/borrow" data-confirm="确认借阅该图书？">
                         <input type="hidden" name="bookId" value="${book.bookId}"/>
                         <button type="submit" class="btn btn-primary">借阅该书</button>
                     </form>

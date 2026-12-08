@@ -10,6 +10,7 @@
     <title>预约队列管理 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -61,7 +62,7 @@
                         </c:choose>
                     </td>
                     <td class="ops">
-                        <form method="post" action="${ctx}/admin/reservationQueue" onsubmit="return confirm('确认该书已到，标记到书通知？');">
+                        <form method="post" action="${ctx}/admin/reservationQueue" data-confirm="确认该书已到，标记到书通知？">
                             <input type="hidden" name="action" value="notify">
                             <input type="hidden" name="reservationId" value="${rv.reservationId}">
                             <input type="hidden" name="returnIsbn" value="${queueIsbn}">

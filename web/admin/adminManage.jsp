@@ -8,6 +8,7 @@
     <title>账号管理 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -95,7 +96,7 @@
                             <input class="input" type="password" id="newPassword-${admin.adminId}" name="newPassword" placeholder="新密码" required>
                             <button class="btn btn-plain btn-sm" type="submit">重置密码</button>
                         </form>
-                        <form method="post" action="${pageContext.request.contextPath}/admin/adminManage" onsubmit="return confirm('确认删除该管理员？');">
+                        <form method="post" action="${pageContext.request.contextPath}/admin/adminManage" data-confirm="确认删除该管理员？">
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="adminId" value="${admin.adminId}">
                             <button class="btn btn-danger btn-sm" type="submit">删除</button>

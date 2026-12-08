@@ -9,6 +9,7 @@
     <title>读者管理 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -65,21 +66,21 @@
                     </td>
                     <td class="ops">
                         <c:if test="${r.status == 1}">
-                            <form method="post" action="${ctx}/admin/readerManage" onsubmit="return confirm('确认冻结该读者？');">
+                            <form method="post" action="${ctx}/admin/readerManage" data-confirm="确认冻结该读者？">
                                 <input type="hidden" name="action" value="freeze">
                                 <input type="hidden" name="readerId" value="${r.readerId}">
                                 <button class="btn btn-plain btn-sm" type="submit">冻结</button>
                             </form>
                         </c:if>
                         <c:if test="${r.status == 0}">
-                            <form method="post" action="${ctx}/admin/readerManage" onsubmit="return confirm('确认解冻该读者？');">
+                            <form method="post" action="${ctx}/admin/readerManage" data-confirm="确认解冻该读者？">
                                 <input type="hidden" name="action" value="unfreeze">
                                 <input type="hidden" name="readerId" value="${r.readerId}">
                                 <button class="btn btn-plain btn-sm" type="submit">解冻</button>
                             </form>
                         </c:if>
                         <c:if test="${r.status != 2}">
-                            <form method="post" action="${ctx}/admin/readerManage" onsubmit="return confirm('确认注销该读者？将校验无在借、无未缴罚金。');">
+                            <form method="post" action="${ctx}/admin/readerManage" data-confirm="确认注销该读者？将校验无在借、无未缴罚金。">
                                 <input type="hidden" name="action" value="cancel">
                                 <input type="hidden" name="readerId" value="${r.readerId}">
                                 <button class="btn btn-danger btn-sm" type="submit">注销</button>

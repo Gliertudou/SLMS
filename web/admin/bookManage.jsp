@@ -10,6 +10,7 @@
     <title>图书管理 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -119,7 +120,7 @@
                             <input type="hidden" name="bookId" value="${b.bookId}">
                             <button class="btn btn-plain btn-sm" type="submit">${b.status == 1 ? '下架' : '上架'}</button>
                         </form>
-                        <form method="post" action="${ctx}/admin/bookManage" onsubmit="return confirm('确认删除该图书？');">
+                        <form method="post" action="${ctx}/admin/bookManage" data-confirm="确认删除该图书？">
                             <input type="hidden" name="action" value="delete">
                             <input type="hidden" name="bookId" value="${b.bookId}">
                             <button class="btn btn-danger btn-sm" type="submit">删除</button>
@@ -131,12 +132,12 @@
                             <input class="input" type="number" id="quantity-${b.bookId}" name="quantity" min="1" value="1">
                             <button class="btn btn-plain btn-sm" type="submit">增加</button>
                         </form>
-                        <form method="post" action="${ctx}/admin/bookManage" onsubmit="return confirm('确认登记遗失？将核减 1 本总藏量与可借数量。');">
+                        <form method="post" action="${ctx}/admin/bookManage" data-confirm="确认登记遗失？将核减 1 本总藏量与可借数量。">
                             <input type="hidden" name="action" value="reportLoss">
                             <input type="hidden" name="bookId" value="${b.bookId}">
                             <button class="btn btn-plain btn-sm" type="submit">遗失</button>
                         </form>
-                        <form method="post" action="${ctx}/admin/bookManage" onsubmit="return confirm('确认登记损坏？将核减 1 本总藏量与可借数量。');">
+                        <form method="post" action="${ctx}/admin/bookManage" data-confirm="确认登记损坏？将核减 1 本总藏量与可借数量。">
                             <input type="hidden" name="action" value="reportDamage">
                             <input type="hidden" name="bookId" value="${b.bookId}">
                             <button class="btn btn-plain btn-sm" type="submit">损坏</button>

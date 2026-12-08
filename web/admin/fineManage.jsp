@@ -10,6 +10,7 @@
     <title>罚金管理 - 广州理工学院图书馆借阅管理系统</title>
     <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=21">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -80,7 +81,7 @@
                     <td><fmt:formatDate value="${f.payTime}" pattern="yyyy-MM-dd HH:mm"/></td>
                     <td class="ops">
                         <c:if test="${f.status == 1}">
-                            <form method="post" action="${ctx}/admin/fineManage" onsubmit="return confirm('确认标记该罚金已缴纳？');">
+                            <form method="post" action="${ctx}/admin/fineManage" data-confirm="确认标记该罚金已缴纳？">
                                 <input type="hidden" name="action" value="markPaid">
                                 <input type="hidden" name="fineId" value="${f.fineId}">
                                 <button class="btn btn-plain btn-sm" type="submit">标记已缴</button>

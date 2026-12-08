@@ -6,7 +6,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者注册 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=17">
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=18">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
 </head>
 <body>

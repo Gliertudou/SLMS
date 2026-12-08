@@ -1078,6 +1078,11 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
     transform: scale(1.1236);
     transform-origin: center center;
 }
+
+/* 二维码按主题切换：暗色用二维码1，亮色用二维码2 */
+.qr-crop .qr-img-light { display: none; }
+html[data-theme="light"] .qr-crop .qr-img-dark { display: none; }
+html[data-theme="light"] .qr-crop .qr-img-light { display: block; }
 .qr-hint {
     margin: var(--s-3) 0 var(--s-4);
     text-align: center;

@@ -9,7 +9,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的罚金 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=17">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=18">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
 </head>
 <body>
@@ -93,7 +93,8 @@
         <p class="modal-amount">应缴金额：<strong id="payAmount">0.00</strong> 元</p>
         <div class="qr-box">
             <span class="qr-crop">
-                <img src="${ctx}/二维码/二维码.png" alt="支付二维码">
+                <img class="qr-img-dark" src="${ctx}/二维码/二维码1.png" alt="支付二维码（暗色）">
+                <img class="qr-img-light" src="${ctx}/二维码/二维码2.png" alt="支付二维码（亮色）">
             </span>
         </div>
         <p class="qr-hint">请使用手机扫码完成支付</p>

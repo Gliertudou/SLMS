@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的借阅 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=23">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=24">
     <script src="${pageContext.request.contextPath}/js/theme.js"></script>
     <script src="${pageContext.request.contextPath}/js/confirm.js?v=3"></script>
 </head>

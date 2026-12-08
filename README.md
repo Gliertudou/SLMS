@@ -124,7 +124,7 @@ SLMS/
 
 ### 克隆后导入 IDEA（首次配置）
 
-> 仓库不包含 `.idea/` 与 `*.iml`（已在 `.gitignore` 中排除），克隆后 IDEA 里没有模块、Web Facet 和 Artifact，Tomcat 的 `Deployment` 会找不到可添加的工件。按以下步骤手动配置一次即可。
+> 仓库已提交最小可移植的 IDEA 配置：`SLMS.iml` 以及 `.idea/` 中的模块、Web Facet、Artifact 和依赖库（路径均基于 `$PROJECT_DIR$`）。克隆后 IDEA 一般可直接识别，只需选择本机 JDK 1.8 并指定本机 Tomcat 9.0 安装目录；`workspace.xml` 与运行配置含本机绝对路径，故不提交。若 IDEA 未能自动识别，可按下表手动配置。
 
 | 步骤 | 操作 |
 |---|---|

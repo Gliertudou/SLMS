@@ -29,8 +29,16 @@ bin/
 ### Mac OS ###
 .DS_Store
 
-### 本地配置与构建产物（勿提交） ###
-.idea/
+### 本地配置与构建产物 ###
+# 仅提交最小可移植的 IDEA 工程配置（模块 / Web Facet / Artifact / 依赖库）
+.idea/*
+!.idea/modules.xml
+!.idea/misc.xml
+!.idea/vcs.xml
+!.idea/encodings.xml
+!.idea/libraries/
+!.idea/artifacts/
 *.iml
+!SLMS.iml
 target/
 *.log

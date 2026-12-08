@@ -1,13 +1,18 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
+<%@ taglib prefix="fmt" uri="http://java.sun.com/jsp/jstl/fmt" %>
+<%@ taglib prefix="fn" uri="http://java.sun.com/jsp/jstl/functions" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<%-- 通过 useBean 实例化业务层，加载图书管理规则公告列表 --%>
+<jsp:useBean id="noticeService" class="com.gzlg.slms.service.impl.NoticeServiceImpl" scope="page"/>
+<c:set var="noticeList" value="${noticeService.listAll()}"/>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>智慧图书馆借阅管理系统 · Library as Service</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=12">
     <style>
         /* ===== 落地页专用样式（复用 app.css 设计 token） ===== */
         .landing {
@@ -248,6 +253,77 @@
         .detail-text h3 { font-size: 22px; margin-bottom: 10px; }
         .detail-text p { color: var(--text-secondary); font-size: 15px; line-height: 1.75; margin: 0; }
 
+        /* ===== 图书管理规则公告栏 ===== */
+        .notice-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--s-5);
+        }
+        .notice-card {
+            display: flex;
+            gap: 18px;
+            padding: 18px;
+            border: 1px solid var(--glass-border);
+            border-radius: var(--r-lg);
+            background: var(--glass-bg);
+            -webkit-backdrop-filter: var(--glass-blur);
+            backdrop-filter: var(--glass-blur);
+            text-decoration: none;
+            color: inherit;
+            transition: transform var(--dur) var(--ease), border-color var(--dur) var(--ease), box-shadow var(--dur) var(--ease);
+        }
+        .notice-card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(157, 253, 0, .3);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+            text-decoration: none;
+        }
+        .notice-thumb {
+            flex: 0 0 92px;
+            height: 70px;
+            border-radius: var(--r-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+        }
+        .notice-thumb svg { width: 30px; height: 30px; }
+        .thumb-0 { background: linear-gradient(135deg, #7ecb00, #0A84FF); }
+        .thumb-1 { background: linear-gradient(135deg, #0A84FF, #BF5AF2); }
+        .thumb-2 { background: linear-gradient(135deg, #FF9F0A, #FF375F); }
+        .thumb-3 { background: linear-gradient(135deg, #FF375F, #BF5AF2); }
+        .thumb-4 { background: linear-gradient(135deg, #BF5AF2, #0A84FF); }
+        .thumb-5 { background: linear-gradient(135deg, #64D2FF, #7ecb00); }
+
+        .notice-info { flex: 1; min-width: 0; }
+        .notice-info h3 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text-pure);
+            margin: 0 0 6px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .notice-summary {
+            font-size: 13px;
+            color: var(--text-secondary);
+            line-height: 1.6;
+            margin: 0 0 8px;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .notice-time {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+            color: var(--text-3);
+        }
+        .notice-time svg { width: 13px; height: 13px; }
+
         /* 底部 CTA */
         .cta-band {
             text-align: center;
@@ -289,6 +365,7 @@
         <div class="links">
             <a class="nav-hide" href="#features">特性</a>
             <a class="nav-hide" href="#about">关于</a>
+            <a class="nav-hide" href="#notice">公告</a>
             <a class="btn btn-plain btn-sm" href="${ctx}/admin/login">管理员入口</a>
             <a class="btn btn-primary btn-sm" href="${ctx}/login">读者登录</a>
         </div>
@@ -365,6 +442,28 @@
                     <p>读者 / 管理员双端分离，后台写操作全程留痕，安全可控。</p>
                 </div>
             </div>
+        </div>
+    </section>
+
+    <section class="wrap section" id="notice">
+        <h2 class="section-title">图书管理规则公告</h2>
+        <p class="section-desc">入馆须知、借阅规则、违章处理与赔偿办法，一次看全</p>
+        <div class="notice-grid">
+            <c:forEach var="n" items="${noticeList}" varStatus="st">
+                <a class="notice-card" href="${ctx}/notice?id=${n.noticeId}">
+                    <span class="notice-thumb thumb-${st.index % 6}">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </span>
+                    <span class="notice-info">
+                        <h3>${fn:escapeXml(n.title)}</h3>
+                        <p class="notice-summary">${fn:escapeXml(n.summary)}</p>
+                        <span class="notice-time">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                            <fmt:formatDate value="${n.publishTime}" pattern="yyyy-MM-dd HH:mm"/>
+                        </span>
+                    </span>
+                </a>
+            </c:forEach>
         </div>
     </section>
 

@@ -887,6 +887,50 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
 .quick-name { font-size: 15px; font-weight: 600; color: var(--text-pure); }
 .quick-desc { font-size: 12px; color: var(--text-3); line-height: 1.4; }
 
+/* ---------- 首页借阅规则公告栏 ---------- */
+.notice-head { display: flex; align-items: center; gap: var(--s-3); }
+.notice-tag {
+    padding: 2px 8px;
+    border: 1px solid rgba(157, 253, 0, .35);
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: var(--brand-amber);
+    font: 600 10px/1.6 var(--font-mono);
+    letter-spacing: .12em;
+}
+.notice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    gap: 0 var(--s-6);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+.notice-item {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-3);
+    padding: var(--s-3) 0;
+    border-bottom: 1px dashed var(--glass-border);
+}
+.notice-num {
+    flex: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--brand-amber);
+    font: 600 11px/24px var(--font-mono);
+    text-align: center;
+}
+.notice-text {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.7;
+    color: var(--text-2);
+}
+.notice-text strong { color: var(--text-pure); font-weight: 600; }
+
 /* ---------- 扫码支付弹窗 ---------- */
 .modal-mask {
     position: fixed;

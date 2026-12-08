@@ -7,7 +7,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者中心 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=12">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -37,6 +37,40 @@
                 <span class="count-label">未缴罚金</span>
             </div>
         </div>
+    </div>
+
+    <%-- 图书管理规则公告栏 --%>
+    <div class="card notice-card">
+        <div class="card-header notice-head">
+            <h2>借阅规则公告</h2>
+            <span class="notice-tag">NOTICE</span>
+        </div>
+        <ul class="notice-list">
+            <li class="notice-item">
+                <span class="notice-num">01</span>
+                <p class="notice-text">借期 <strong>30 天</strong>，可借册数按信用分档位：<strong>≥90 借 5 本</strong>，80—89 借 4 本，60—79 借 3 本，低于 60 分暂停借阅。</p>
+            </li>
+            <li class="notice-item">
+                <span class="notice-num">02</span>
+                <p class="notice-text">未逾期且无人预约时可续借，<strong>每册限续借 1 次</strong>，续借后到期日顺延 30 天。</p>
+            </li>
+            <li class="notice-item">
+                <span class="notice-num">03</span>
+                <p class="notice-text">图书 <strong>可借复本为 0</strong> 时才可预约，到书后系统按排队顺序通知，请及时到馆取书。</p>
+            </li>
+            <li class="notice-item">
+                <span class="notice-num">04</span>
+                <p class="notice-text">逾期按自然日计费：1—7 天 <strong>0.20 元/天</strong>，8—14 天 0.50 元/天，15 天及以上 1.00 元/天。</p>
+            </li>
+            <li class="notice-item">
+                <span class="notice-num">05</span>
+                <p class="notice-text">逾期未还或存在未缴罚金会影响信用记录与借阅额度，请<strong>按期归还、及时缴纳</strong>。</p>
+            </li>
+            <li class="notice-item">
+                <span class="notice-num">06</span>
+                <p class="notice-text">借阅后可对图书进行 <strong>1—5 星评分与评论</strong>，每人每书一条，可随时修改。</p>
+            </li>
+        </ul>
     </div>
 
     <%-- 我的信息 --%>

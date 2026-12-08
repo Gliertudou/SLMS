@@ -8,7 +8,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>个人主页 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=11">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=14">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>

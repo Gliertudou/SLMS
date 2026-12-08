@@ -1113,3 +1113,162 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
         transition-duration: .001ms !important;
     }
 }
+
+/* ==========================================================================
+   主题切换按钮
+   ========================================================================== */
+.theme-toggle {
+    flex: none;
+    width: var(--ctl-sm);
+    padding: 0;
+}
+.theme-toggle svg { width: 16px; height: 16px; }
+.theme-toggle .ico-sun { display: none; }
+html[data-theme="light"] .theme-toggle .ico-sun { display: inline-block; }
+html[data-theme="light"] .theme-toggle .ico-moon { display: none; }
+
+/* 登录 / 注册 / 公告详情等无顶栏页面使用的悬浮切换按钮 */
+.theme-fab {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 400;
+}
+
+/* ==========================================================================
+   亮色主题（橙红主色）
+   启用方式：<html data-theme="light">，由 js/theme.js 读写 localStorage
+   ========================================================================== */
+html[data-theme="light"] {
+    color-scheme: light;
+
+    /* 基础色阶 */
+    --deep-space: #F4F5F7;
+    --terminal-gray: #FFFFFF;
+    --interface-slate: #F0F1F4;
+    --border-midnight: #DCDFE4;
+    --text-pure: #1B1C1F;
+    --text-secondary: #5B5F66;
+
+    /* 品牌与强调色：橙红 */
+    --brand-amber: #E8471A;
+    --neon-cyan: #FF7A3D;
+    --hover-glow: rgba(232, 71, 26, .25);
+
+    --accent: #E8471A;
+    --accent-hover: #FF6A33;
+    --accent-active: #C93A12;
+    --accent-soft: rgba(232, 71, 26, .10);
+    --accent-grad: linear-gradient(135deg, #E8471A 0%, #FF8A52 100%);
+    --accent-grad-soft: linear-gradient(135deg, rgba(232, 71, 26, .14) 0%, rgba(255, 138, 82, .12) 100%);
+    --bg: #F4F5F7;
+    --surface: #FFFFFF;
+    --surface-2: #FAFAFB;
+    --text: #26282D;
+    --text-2: #5B5F66;
+    --text-3: #8C919A;
+    --border: #DCDFE4;
+    --divider: rgba(24, 26, 32, .08);
+
+    /* 功能语义色（亮底加深，保证对比度） */
+    --success: #2E9E4F;  --success-bg: rgba(46, 158, 79, .10);  --success-bd: rgba(46, 158, 79, .28);
+    --warning: #C77700;  --warning-bg: rgba(199, 119, 0, .10);  --warning-bd: rgba(199, 119, 0, .28);
+    --danger:  #D93025;  --danger-bg:  rgba(217, 48, 37, .09);  --danger-bd:  rgba(217, 48, 37, .26);
+    --info:    #1A73E8;  --info-bg:    rgba(26, 115, 232, .09);  --info-bd:    rgba(26, 115, 232, .26);
+    --star: #F5A623;
+
+    /* 阴影更轻 */
+    --shadow-sm: 0 1px 2px rgba(20, 22, 28, .06);
+    --shadow-md: 0 4px 16px rgba(20, 22, 28, .08);
+    --shadow-lg: 0 12px 32px rgba(20, 22, 28, .12);
+
+    /* 玻璃拟态改为浅色磨砂 */
+    --glass-bg: rgba(255, 255, 255, .72);
+    --glass-bg-strong: rgba(255, 255, 255, .88);
+    --glass-border: rgba(24, 26, 32, .08);
+    --glass-highlight: rgba(255, 255, 255, .6);
+}
+
+html[data-theme="light"] body {
+    background: var(--deep-space);
+    background-image:
+        radial-gradient(900px 520px at 12% -6%, rgba(232, 71, 26, .10), transparent 60%),
+        radial-gradient(760px 480px at 95% 4%, rgba(255, 159, 10, .08), transparent 55%);
+}
+html[data-theme="light"] body::before {
+    background: radial-gradient(circle, rgba(232, 71, 26, .14), transparent 70%);
+}
+html[data-theme="light"] body::after {
+    background: radial-gradient(circle, rgba(255, 159, 10, .12), transparent 70%);
+}
+
+/* 顶栏 / 侧边栏 */
+html[data-theme="light"] .topbar {
+    box-shadow: 0 4px 24px -1px rgba(20, 22, 28, .10), inset 0 0 0 1px var(--glass-highlight);
+}
+html[data-theme="light"] .topbar .brand .logo,
+html[data-theme="light"] .auth-card .auth-logo { color: #fff; }
+html[data-theme="light"] .topbar .nav a:hover,
+html[data-theme="light"] .sidebar a:hover { background: rgba(24, 26, 32, .05); }
+
+/* 卡片 */
+html[data-theme="light"] .card,
+html[data-theme="light"] .count-item {
+    box-shadow: 0 4px 24px -1px rgba(20, 22, 28, .06), inset 0 0 0 1px var(--glass-highlight);
+}
+html[data-theme="light"] .card:hover {
+    background: rgba(255, 255, 255, .92);
+    border-color: rgba(232, 71, 26, .28);
+    box-shadow: 0 14px 40px rgba(20, 22, 28, .12), inset 0 0 0 1px var(--glass-highlight);
+}
+html[data-theme="light"] .count-item:hover,
+html[data-theme="light"] .quick-card:hover {
+    border-color: rgba(232, 71, 26, .28);
+    box-shadow: 0 12px 32px rgba(20, 22, 28, .10), inset 0 0 0 1px var(--glass-highlight);
+}
+html[data-theme="light"] .auth-card {
+    box-shadow: 0 24px 60px rgba(20, 22, 28, .14), inset 0 0 0 1px var(--glass-highlight);
+}
+
+/* 按钮 */
+html[data-theme="light"] .btn-primary,
+html[data-theme="light"] .pager .current { color: #fff; }
+html[data-theme="light"] .btn-primary:hover { background: var(--neon-cyan); box-shadow: 0 0 24px rgba(232, 71, 26, .32); }
+html[data-theme="light"] .btn-primary:active { background: var(--accent-active); }
+html[data-theme="light"] .btn-plain {
+    background: rgba(24, 26, 32, .04);
+    color: var(--text);
+    border-color: rgba(24, 26, 32, .14);
+}
+html[data-theme="light"] .btn-plain:hover {
+    background: rgba(232, 71, 26, .10);
+    border-color: rgba(232, 71, 26, .35);
+    color: var(--brand-amber);
+}
+
+/* 表单 */
+html[data-theme="light"] .input { background: #fff; }
+
+/* 表格 / 标签 / 分页 */
+html[data-theme="light"] table.list th { background: rgba(24, 26, 32, .03); }
+html[data-theme="light"] table.list tbody tr:hover { background: rgba(232, 71, 26, .05); }
+html[data-theme="light"] .tag-muted { background: rgba(24, 26, 32, .05); }
+html[data-theme="light"] .pager a { background: #fff; }
+
+/* 图表 / 评论 / 弹窗 */
+html[data-theme="light"] .chart-box,
+html[data-theme="light"] .review-form,
+html[data-theme="light"] .review-item { background: rgba(24, 26, 32, .02); }
+html[data-theme="light"] .chart { border-bottom-color: rgba(24, 26, 32, .15); }
+html[data-theme="light"] .chart .bar { box-shadow: 0 0 12px rgba(232, 71, 26, .30); }
+html[data-theme="light"] .chart .bar.c2 { box-shadow: 0 0 12px rgba(255, 122, 61, .30); }
+html[data-theme="light"] .modal-mask { background: rgba(20, 22, 28, .35); }
+html[data-theme="light"] .modal-card {
+    background: #fff;
+    box-shadow: 0 24px 60px rgba(20, 22, 28, .18), inset 0 0 0 1px var(--glass-highlight);
+}
+html[data-theme="light"] .notice-tag { border-color: rgba(232, 71, 26, .35); }
+html[data-theme="light"] .frozen-banner {
+    box-shadow: 0 12px 32px rgba(217, 48, 37, .12), inset 0 0 0 1px rgba(255, 255, 255, .5);
+}
+

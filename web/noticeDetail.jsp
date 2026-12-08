@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${fn:escapeXml(notice.title)} - 图书馆管理规则公告</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=16">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=17">
     <style>
         body { min-height: 100vh; }
         .notice-page {
@@ -28,6 +28,11 @@
             justify-content: space-between;
             gap: var(--s-3);
             margin-bottom: 28px;
+        }
+        .notice-top-actions {
+            display: flex;
+            align-items: center;
+            gap: var(--s-2);
         }
 
         /* 左正文 + 右公告列表 */
@@ -150,6 +155,7 @@
             .notice-article { padding: 28px 22px; }
         }
     </style>
+    <script src="${pageContext.request.contextPath}/js/theme.js"></script>
 </head>
 <body>
     <div class="notice-page">
@@ -158,9 +164,15 @@
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
                 返回平台首页
             </a>
-            <a class="btn btn-plain btn-sm" href="${ctx}/#notice">
-                查看全部公告
-            </a>
+            <div class="notice-top-actions">
+                <button class="btn btn-plain btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="切换到亮色模式">
+                    <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                    <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+                </button>
+                <a class="btn btn-plain btn-sm" href="${ctx}/#notice">
+                    查看全部公告
+                </a>
+            </div>
         </div>
 
         <div class="notice-layout">

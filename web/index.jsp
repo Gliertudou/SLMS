@@ -12,7 +12,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>智慧图书馆借阅管理系统 · Library as Service</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=16">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=17">
     <style>
         /* ===== 落地页专用样式（复用 app.css 设计 token） ===== */
         .landing {
@@ -354,7 +354,52 @@
             .detail-visual { flex: none; width: 100%; }
             .landing-nav .links a.nav-hide { display: none; }
         }
+
+        /* ===== 亮色主题覆盖（落地页） ===== */
+        html[data-theme="light"] .landing {
+            background:
+                radial-gradient(1000px 600px at 50% -10%, rgba(232, 71, 26, .10), transparent 60%),
+                radial-gradient(800px 500px at 90% 10%, rgba(255, 159, 10, .08), transparent 55%),
+                var(--deep-space);
+        }
+        html[data-theme="light"] .landing::before {
+            background-image:
+                linear-gradient(rgba(24, 26, 32, .05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(24, 26, 32, .05) 1px, transparent 1px);
+        }
+        html[data-theme="light"] .landing-nav { background: rgba(255, 255, 255, .75); }
+        html[data-theme="light"] .landing-nav .brand .logo { color: #fff; }
+        html[data-theme="light"] .landing-nav .links a:hover { background: rgba(24, 26, 32, .05); }
+        html[data-theme="light"] .hero .badge {
+            border-color: rgba(232, 71, 26, .30);
+            background: rgba(232, 71, 26, .08);
+        }
+        html[data-theme="light"] .spotlight .spot-base { color: #E8471A; }
+        html[data-theme="light"] .spotlight .spot-glare {
+            color: #fff;
+            background: radial-gradient(
+                circle var(--spot-r) at var(--spot-x) var(--spot-y),
+                rgba(150, 42, 8, .96) 0%,
+                rgba(150, 42, 8, .92) 68%,
+                rgba(150, 42, 8, 0) 100%
+            );
+        }
+        html[data-theme="light"] .feature-card:hover,
+        html[data-theme="light"] .notice-card:hover {
+            border-color: rgba(232, 71, 26, .28);
+            box-shadow: 0 12px 32px rgba(20, 22, 28, .10);
+        }
+        html[data-theme="light"] .detail-visual {
+            background: linear-gradient(135deg, rgba(232, 71, 26, .14), rgba(255, 159, 10, .12));
+        }
+        html[data-theme="light"] .cta-band {
+            border-color: rgba(232, 71, 26, .22);
+            background:
+                radial-gradient(600px 300px at 50% 0%, rgba(232, 71, 26, .10), transparent 70%),
+                var(--glass-bg);
+        }
     </style>
+    <script src="${pageContext.request.contextPath}/js/theme.js"></script>
 </head>
 <body class="landing">
     <nav class="landing-nav">
@@ -366,6 +411,10 @@
             <a class="nav-hide" href="#features">特性</a>
             <a class="nav-hide" href="#about">关于</a>
             <a class="nav-hide" href="#notice">公告</a>
+            <button class="btn btn-plain btn-sm theme-toggle" type="button" data-theme-toggle aria-pressed="false" title="切换到亮色模式">
+                <svg class="ico-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                <svg class="ico-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/></svg>
+            </button>
             <a class="btn btn-plain btn-sm" href="${ctx}/admin/login">管理员入口</a>
             <a class="btn btn-primary btn-sm" href="${ctx}/login">读者登录</a>
         </div>

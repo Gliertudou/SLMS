@@ -37,9 +37,9 @@
 
 | 端 | 功能 |
 |---|---|
-| **读者端** | 注册 / 登录 / 退出；首页借阅概览；图书检索与详情；借书、还书、续借；预约排队与取消；罚金查询与扫码缴纳；信用分流水；**星级评分与评论区**；**个人主页（修改姓名 / 邮箱 / 密码）** |
+| **读者端** | 注册 / **图形验证码登录** / 退出；首页借阅概览；图书检索与详情；借书、还书、续借；预约排队与取消；罚金查询与扫码缴纳；信用分流水；星级评分与评论区；个人主页（修改姓名 / 邮箱 / 密码） |
 | **后台** | 管理员登录 / 退出；数据概览；读者管理；图书管理；借还柜台；预约队列；罚金管理；统计报表（表格 + 柱状图）；操作日志；管理员账号管理（仅超管） |
-| **公共** | 产品落地页（文字探照灯效果）；暗黑霓虹主题；响应式侧边栏（移动端底部 Dock）；操作日志审计；Session 30 分钟超时 |
+| **公共** | 产品落地页（文字探照灯效果 + **图书管理规则公告板**）；暗黑霓虹主题；响应式侧边栏（移动端底部 Dock）；操作日志审计；Session 30 分钟超时；**公告详情页（/notice?id=）** |
 
 ## 二、技术栈
 
@@ -56,7 +56,7 @@
 
 ## 三、数据库设计
 
-共 **9 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 测试数据，可直接重建）。
+共 **10 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 测试数据，可直接重建）。
 
 | 表 | 说明 | 关键约束 |
 |---|---|---|
@@ -69,6 +69,7 @@
 | `credit_log` | 信用日志 | 信用分变动流水 |
 | `operation_log` | 操作日志 | 后台写操作审计 |
 | `review` | 图书评论 | 评分 1-5 星 + 评论内容，一人一书一条 |
+| `notice` | 图书管理公告 | 发布时间、置顶标志；首页展示，支持详情页 |
 
 **增量脚本**（已合并进主脚本，旧环境可单独执行）：
 
@@ -76,6 +77,7 @@
 |---|---|
 | `sql/updates/001_add_reader_college.sql` | `reader` 表新增 `college` 列 |
 | `sql/updates/002_add_review.sql` | 新增 `review` 评论表 |
+| `sql/updates/003_add_notice.sql` | 新增 `notice` 公告表 + 6 条种子数据 |
 
 ## 四、项目结构
 
@@ -84,12 +86,12 @@ SLMS/
 ├── db/SLMS.sql                       # 建库建表 + 测试数据（80 本图书、完整测试账户）
 ├── sql/updates/                      # 增量迁移脚本
 ├── src/com/gzlg/slms/
-│   ├── entity/                       # 实体 JavaBean（Book / Reader / Fine / Review ...）
+│   ├── entity/                       # 实体 JavaBean（Book / Reader / Fine / Review / Notice ...）
 │   ├── dao/ + dao/impl/              # 数据访问层（JDBC + PreparedStatement）
 │   ├── service/ + service/impl/      # 业务逻辑层（规则校验集中于此）
 │   ├── controller/reader|admin/      # Servlet 控制器
 │   ├── filter/                       # 编码 / 登录 / 权限过滤器
-│   ├── util/                         # DBUtil、PasswordUtil、OperationLogUtil
+│   ├── util/                         # DBUtil、PasswordUtil、OperationLogUtil、CaptchaUtil
 │   └── common/                       # Result、BorrowRule、FineRule、分页与 VO
 └── web/                              # Web 资源（JSP、CSS、二维码、WEB-INF）
 ```
@@ -103,7 +105,8 @@ SLMS/
 - **布局**：顶部悬浮胶囊导航 + 大圆角悬浮侧边栏；侧边栏默认收起为图标，悬停展开
 - **动效**：`cubic-bezier(.2,.8,.2,1)` 缓动，卡片入场、悬停上浮、徽标光晕
 - **响应式**：≤720px 时侧边栏自动变为底部悬浮 Dock
-- **落地页**：`index.jsp` 产品介绍页，主标题采用「文字探照灯」效果（双层文字 + `clip-path` 圆形蒙版跟随鼠标）
+- **落地页**：`index.jsp` 产品介绍页，主标题采用「文字探照灯」效果（双层文字 + `clip-path` 圆形蒙版跟随鼠标）；**图书管理规则公告板**（6 条种子公告卡片 + 详情页 `/notice?id=`）
+- **登录验证码**：读者登录页展示 4 位随机字符图形验证码（纯 Java Graphics2D 生成，无第三方依赖），点击刷新；后端一次性校验后立即清除 Session 中的验证码，防重放
 - **图书封面**：无图时按 `bookId` 轮换 6 套霓虹渐变 + 书名文字
 - **可访问性**：`prefers-reduced-motion` 自动关闭位移动画
 
@@ -166,7 +169,9 @@ SLMS/
 
 | 路径 | 控制器 | 视图 | 说明 |
 |---|---|---|---|
-| `/` | — | `index.jsp` | 产品落地页 |
+| `/` | — | `index.jsp` | 产品落地页 + 公告板 |
+| `/captcha`（GET） | CaptchaServlet | — | 图形验证码（PNG，写入 Session） |
+| `/notice?id=`（GET） | NoticeServlet | `noticeDetail.jsp` | 公告详情页 + 右侧公告列表 |
 | `/reader/home` | ReaderHomeServlet | `reader/index.jsp` | 首页：借阅概览 + 快捷入口 |
 | `/reader/books` | BookSearchServlet | `reader/bookList.jsp` | 组合条件检索、仅看可借、每页 10 条 |
 | `/reader/book?id=` | BookDetailServlet | `reader/bookDetail.jsp` | 详情 + 评分评论 + 借阅/预约 |
@@ -195,8 +200,8 @@ SLMS/
 | 层 | 关键类 | 职责 |
 |---|---|---|
 | common | `PageBean`、`BorrowRule`、`FineRule`、`BorrowQuota`、`BorrowItem`、`Overview` | 分页、借阅 / 罚金规则、额度快照、统计 VO |
-| dao | `BookDao`、`BorrowDao`、`ReaderDao`、`ReaderCreditDao`、`ReservationDao`、`ReservationQueueDao`、`FineDao`、`CreditLogDao`、`StatisticsDao`、`ReviewDao`、`AdminDao`、`OperationLogDao`、`CounterDao` | JDBC 数据访问 |
-| service | `BookService`、`BorrowService`、`ReaderService`、`ReservationService`、`ReservationQueueService`、`FineService`、`CreditService`、`StatisticsService`、`ReviewService`、`AdminService`、`CounterService` | 业务规则与事务 |
+| dao | `BookDao`、`BorrowDao`、`ReaderDao`、`ReaderCreditDao`、`ReservationDao`、`ReservationQueueDao`、`FineDao`、`CreditLogDao`、`StatisticsDao`、`ReviewDao`、`NoticeDao`、`AdminDao`、`OperationLogDao`、`CounterDao` | JDBC 数据访问 |
+| service | `BookService`、`BorrowService`、`ReaderService`、`ReservationService`、`ReservationQueueService`、`FineService`、`CreditService`、`StatisticsService`、`ReviewService`、`NoticeService`、`AdminService`、`CounterService` | 业务规则与事务 |
 | controller | `controller/reader/*`、`controller/admin/*` | Servlet 路由与转发 |
 
 ### 3. 借阅核心实现
@@ -228,6 +233,7 @@ SLMS/
 | `FineService.pay(readerId, fineId)` | 缴纳本人未缴罚金 |
 | `CounterService.borrow / returnBook / reportLoss` | 柜台代借、代还、遗失赔偿 |
 | `ReviewService.submit(bookId, readerId, rating, content)` | 提交 / 更新书评 |
+| `NoticeService.listAll()` / `findById(id)` | 公告列表 / 公告详情 |
 
 > 约定：实现类无状态、不依赖 Session、写操作已在内部完成事务提交，调用方不要重复包事务；返回统一为 `Result`（success / msg / data）。
 
@@ -236,6 +242,8 @@ SLMS/
 | 功能 | 实现要点 |
 |---|---|
 | 星级评分与评论 | `review` 表 + `ReviewDao`/`ReviewService`；一人一书一条，重复提交更新；`clip-path` 星级展示、纯 CSS 五星选择 |
+| 图书管理规则公告 | `notice` 表 + `NoticeDao`/`NoticeService`；首页公告板卡片网格（最多展示置顶 + 按时间倒序）、独立详情页 `/notice?id=`（左侧文章 + 右侧公告列表侧栏，当前项高亮）；JSP `<jsp:useBean>` 兜底避免 Tomcat 实例陈旧导致的属性丢失 |
+| 图形验证码（读者登录） | `CaptchaUtil`（纯 `Graphics2D` 生成 4 位随机字符，无 0/1/I/O 易混淆字符；深灰背景 + 霓虹绿文字 + 干扰线和噪点）+ `CaptchaServlet` GET `/captcha` 写 Session key `"captcha"` 并禁用缓存；`LoginServlet` doPost 先校验验证码（忽略大小写、trim），正确后 `session.removeAttribute("captcha")` 一次性清除防重放 |
 | 扫码支付（模拟） | 罚金弹窗内展示二维码 + 「已完成支付」按钮，提交后走原 `FineService.pay`，非真实支付 |
 | 个人主页 | `ProfileServlet` 提供资料与密码修改；姓名 ≤50 字、邮箱格式校验、新密码 6—16 位含字母数字且两次一致；修改后同步 Session |
 | 首页数据概览 | `StatisticsDao.overview()` 单条聚合 SQL：在架图书、注册读者、在借册数、待处理预约、未缴罚金 |

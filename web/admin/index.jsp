@@ -1,6 +1,11 @@
 <%@ page contentType="text/html;charset=UTF-8" language="java" %>
 <%@ taglib prefix="c" uri="http://java.sun.com/jsp/jstl/core" %>
 <c:set var="ctx" value="${pageContext.request.contextPath}"/>
+<%-- 概览数据兜底：直接访问本 JSP（绕过 AdminHomeServlet）时也能取到统计数据 --%>
+<jsp:useBean id="statsService" class="com.gzlg.slms.service.impl.StatisticsServiceImpl" scope="page"/>
+<c:if test="${empty overview}">
+    <c:set var="overview" value="${statsService.overview()}"/>
+</c:if>
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>

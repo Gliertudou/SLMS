@@ -65,7 +65,7 @@
     </div>
 
     <div class="actions">
-        <a class="btn btn-plain" href="${pageContext.request.contextPath}/admin/index.jsp">返回后台首页</a>
+        <a class="btn btn-plain" href="${pageContext.request.contextPath}/admin/home">返回后台首页</a>
     </div>
 </main>
 </div>

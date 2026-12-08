@@ -19,7 +19,7 @@
 
     <div class="actions">
         <a class="btn btn-plain" href="${ctx}/admin/statistics">表格视图</a>
-        <a class="btn btn-plain" href="${ctx}/admin/index.jsp">返回后台首页</a>
+        <a class="btn btn-plain" href="${ctx}/admin/home">返回后台首页</a>
     </div>
 
     <div class="card">

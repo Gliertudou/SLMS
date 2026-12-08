@@ -85,7 +85,6 @@
         // 确保无 JS / JS 尚未加载时内容照常可见（渐进增强，不依赖脚本）。
         root.classList.add('js-reveal');
 
-        // 首屏内容立即呈现，避免入场动画造成闪烁；仅观察初始视口之外的元素
         var observer = new IntersectionObserver(function (entries) {
             entries.forEach(function (entry) {
                 if (entry.isIntersecting) {
@@ -101,6 +100,36 @@
         for (var i = 0; i < candidates.length; i++) {
             observer.observe(candidates[i]);
         }
+
+        // 兜底：若某个元素已位于初始视口内（IntersectionObserver 可能因
+        // 时序/rootMargin 未立即回调），主动补标记，避免内容卡在透明态。
+        // 同时设置安全超时，确保任何异常情况下内容最终都会完整呈现。
+        function forceRevealInView() {
+            var vh = window.innerHeight || document.documentElement.clientHeight;
+            for (var j = 0; j < candidates.length; j++) {
+                var el = candidates[j];
+                var rect = el.getBoundingClientRect();
+                // 元素顶部已在视口内（含部分露出）即视为可见
+                if (rect.top < vh && rect.bottom > 0) {
+                    el.classList.add('is-revealed');
+                }
+            }
+        }
+        // 延迟到布局稳定后补一次，覆盖首屏内的元素
+        setTimeout(forceRevealInView, 60);
+
+        // 终极兜底：滚动监听结束后，任何仍未 reveal 的元素强制显示
+        var safetyTimer = setTimeout(function () {
+            for (var k = 0; k < candidates.length; k++) {
+                candidates[k].classList.add('is-revealed');
+            }
+        }, 1200);
+        // 避免安全兜底与正常滚动 reveal 冲突：一旦用户滚动即取消终极兜底，
+        // 交给 IntersectionObserver 正常处理。
+        window.addEventListener('scroll', function onScroll() {
+            if (safetyTimer) { clearTimeout(safetyTimer); safetyTimer = null; }
+            window.removeEventListener('scroll', onScroll);
+        }, { passive: true });
     }
 
     if (document.readyState === 'loading') {

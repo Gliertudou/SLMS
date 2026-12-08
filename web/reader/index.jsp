@@ -7,10 +7,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者中心 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=12">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=16">
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
+    <%-- 账号冻结提示：状态 0（停借）时始终在首页顶部展示 --%>
+    <c:if test="${sessionScope.reader.status == 0}">
+        <div class="frozen-banner" role="alert">
+            <span class="frozen-ico">!</span>
+            <div class="frozen-text">
+                <strong>账号已被冻结（停借）</strong>
+                <p>当前账号无法借书、续借或预约。请先归还逾期图书、缴清罚金，再联系图书馆管理员办理解冻。</p>
+            </div>
+        </div>
+    </c:if>
     <div class="page-head">
         <h1>读者中心</h1>
         <p class="sub">欢迎回来，${sessionScope.reader.name}</p>

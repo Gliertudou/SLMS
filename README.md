@@ -129,7 +129,7 @@ SLMS/
 | 普通管理员 | `manager` | `admin` | 不含账号管理 |
 | 读者 | `13800000001`（卡号 R10001） | `abc123` | 常规读者 |
 | 完整测试读者 | `13900000006`（卡号 R10006） | `abc123` | 见下节 |
-| 内置测试账户 | `test` | `test123` | **不走数据库**，读者 / 管理员两端均可登录，仅供界面浏览 |
+| 内置测试账户 | `test` | `test123` | **不走数据库，且免图形验证码**；读者 / 管理员两端均可登录，仅供界面浏览 |
 
 其余读者手机号 `13800000002` ~ `13800000005`，密码均为 `abc123`。
 
@@ -243,7 +243,8 @@ SLMS/
 |---|---|
 | 星级评分与评论 | `review` 表 + `ReviewDao`/`ReviewService`；一人一书一条，重复提交更新；`clip-path` 星级展示、纯 CSS 五星选择 |
 | 图书管理规则公告 | `notice` 表 + `NoticeDao`/`NoticeService`；首页公告板卡片网格（最多展示置顶 + 按时间倒序）、独立详情页 `/notice?id=`（左侧文章 + 右侧公告列表侧栏，当前项高亮）；JSP `<jsp:useBean>` 兜底避免 Tomcat 实例陈旧导致的属性丢失 |
-| 图形验证码（读者登录） | `CaptchaUtil`（纯 `Graphics2D` 生成 4 位随机字符，无 0/1/I/O 易混淆字符；深灰背景 + 霓虹绿文字 + 干扰线和噪点）+ `CaptchaServlet` GET `/captcha` 写 Session key `"captcha"` 并禁用缓存；`LoginServlet` doPost 先校验验证码（忽略大小写、trim），正确后 `session.removeAttribute("captcha")` 一次性清除防重放 |
+| 图形验证码（读者登录） | `CaptchaUtil`（纯 `Graphics2D` 生成 4 位随机字符，无 0/1/I/O 易混淆字符；深灰背景 + 霓虹绿文字 + 干扰线和噪点）+ `CaptchaServlet` GET `/captcha` 写 Session key `"captcha"` 并禁用缓存；`LoginServlet` doPost 先校验验证码（忽略大小写、trim），正确后 `session.removeAttribute("captcha")` 一次性清除防重放；内置测试账户 `test` 免验证码 |
+| 账号冻结提示 | 读者首页 `reader/index.jsp` 在 `reader.status == 0` 时于顶部渲染红色警示条（`position: sticky` 吸顶、图标脉冲动画）；`ReaderHomeServlet` 每次访问用 `ReaderService.getById()` 回库刷新 Session 中的读者状态，管理员冻结 / 解冻后刷新即可生效，无需重新登录 |
 | 扫码支付（模拟） | 罚金弹窗内展示二维码 + 「已完成支付」按钮，提交后走原 `FineService.pay`，非真实支付 |
 | 个人主页 | `ProfileServlet` 提供资料与密码修改；姓名 ≤50 字、邮箱格式校验、新密码 6—16 位含字母数字且两次一致；修改后同步 Session |
 | 首页数据概览 | `StatisticsDao.overview()` 单条聚合 SQL：在架图书、注册读者、在借册数、待处理预约、未缴罚金 |

@@ -529,6 +529,59 @@ td.ops form { display: inline-block; margin-bottom: 0; }
 .alert-warn   { background: var(--warning-bg); border-color: var(--warning-bd); color: var(--warning); }
 .alert-info   { background: var(--info-bg);    border-color: var(--info-bd);    color: var(--info); }
 
+/* ---------- 账号冻结提示条（读者首页顶部常驻） ---------- */
+.frozen-banner {
+    position: sticky;
+    top: var(--s-3);
+    z-index: 20;
+    display: flex;
+    align-items: flex-start;
+    gap: var(--s-3);
+    padding: var(--s-4) var(--s-5);
+    margin-bottom: var(--s-5);
+    border: 1px solid var(--danger-bd);
+    border-left: 4px solid var(--danger);
+    border-radius: var(--r-md);
+    background: linear-gradient(90deg, rgba(255, 69, 58, .18), rgba(255, 159, 10, .07));
+    box-shadow: 0 12px 32px rgba(255, 69, 58, .16), inset 0 0 0 1px rgba(255, 255, 255, .04);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+}
+.frozen-banner .frozen-ico {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--danger);
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    animation: frozen-pulse 1.6s ease-in-out infinite;
+}
+.frozen-banner .frozen-text strong {
+    display: block;
+    margin-bottom: 2px;
+    font-size: 15px;
+    color: var(--danger);
+}
+.frozen-banner .frozen-text p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.65;
+    color: var(--text-secondary);
+}
+@keyframes frozen-pulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, .55); }
+    50%      { box-shadow: 0 0 0 9px rgba(255, 69, 58, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+    .frozen-banner .frozen-ico { animation: none; }
+}
+
 /* ---------- 分页 ---------- */
 .pager {
     display: flex;

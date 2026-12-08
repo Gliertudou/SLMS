@@ -6,9 +6,11 @@ import com.gzlg.slms.entity.Reader;
 import com.gzlg.slms.entity.Reservation;
 import com.gzlg.slms.service.BorrowService;
 import com.gzlg.slms.service.FineService;
+import com.gzlg.slms.service.ReaderService;
 import com.gzlg.slms.service.ReservationService;
 import com.gzlg.slms.service.impl.BorrowServiceImpl;
 import com.gzlg.slms.service.impl.FineServiceImpl;
+import com.gzlg.slms.service.impl.ReaderServiceImpl;
 import com.gzlg.slms.service.impl.ReservationServiceImpl;
 
 import javax.servlet.ServletException;
@@ -32,6 +34,7 @@ public class ReaderHomeServlet extends HttpServlet {
     private final BorrowService borrowService = new BorrowServiceImpl();
     private final ReservationService reservationService = new ReservationServiceImpl();
     private final FineService fineService = new FineServiceImpl();
+    private final ReaderService readerService = new ReaderServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -44,6 +47,15 @@ public class ReaderHomeServlet extends HttpServlet {
         }
 
         int readerId = reader.getReaderId();
+
+        // 同步最新账号状态：管理员冻结 / 解冻后，刷新首页即可看到提示，无需重新登录
+        if (readerId > 0) {
+            Reader latest = readerService.getById(readerId);
+            if (latest != null) {
+                reader = latest;
+                session.setAttribute("reader", reader);
+            }
+        }
 
         // 借阅额度（在借 / 剩余可借）
         BorrowQuota quota = borrowService.quota(readerId);

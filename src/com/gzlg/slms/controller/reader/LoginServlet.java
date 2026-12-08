@@ -37,19 +37,23 @@ public class LoginServlet extends HttpServlet {
         String inputCode = request.getParameter("code");
 
         // 校验图形验证码（一次性：无论对错，读取后立即失效）
+        // 内置测试账户 test 免验证码，便于快速体验
         HttpSession session = request.getSession();
         String realCode = (String) session.getAttribute("captcha");
         session.removeAttribute("captcha");
 
-        if (realCode == null || inputCode == null || inputCode.trim().isEmpty()) {
-            request.setAttribute("msg", "请输入验证码");
-            request.getRequestDispatcher("/login.jsp").forward(request, response);
-            return;
-        }
-        if (!realCode.equalsIgnoreCase(inputCode.trim())) {
-            request.setAttribute("msg", "验证码错误，请重新输入");
-            request.getRequestDispatcher("/login.jsp").forward(request, response);
-            return;
+        boolean testAccount = "test".equals(account == null ? null : account.trim());
+        if (!testAccount) {
+            if (realCode == null || inputCode == null || inputCode.trim().isEmpty()) {
+                request.setAttribute("msg", "请输入验证码");
+                request.getRequestDispatcher("/login.jsp").forward(request, response);
+                return;
+            }
+            if (!realCode.equalsIgnoreCase(inputCode.trim())) {
+                request.setAttribute("msg", "验证码错误，请重新输入");
+                request.getRequestDispatcher("/login.jsp").forward(request, response);
+                return;
+            }
         }
 
         Result result = readerService.login(account, password);

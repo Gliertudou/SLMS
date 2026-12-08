@@ -34,12 +34,28 @@ public class LoginServlet extends HttpServlet {
 
         String account = request.getParameter("account");
         String password = request.getParameter("password");
+        String inputCode = request.getParameter("code");
+
+        // 校验图形验证码（一次性：无论对错，读取后立即失效）
+        HttpSession session = request.getSession();
+        String realCode = (String) session.getAttribute("captcha");
+        session.removeAttribute("captcha");
+
+        if (realCode == null || inputCode == null || inputCode.trim().isEmpty()) {
+            request.setAttribute("msg", "请输入验证码");
+            request.getRequestDispatcher("/login.jsp").forward(request, response);
+            return;
+        }
+        if (!realCode.equalsIgnoreCase(inputCode.trim())) {
+            request.setAttribute("msg", "验证码错误，请重新输入");
+            request.getRequestDispatcher("/login.jsp").forward(request, response);
+            return;
+        }
 
         Result result = readerService.login(account, password);
         if (result.isSuccess()) {
             // 登录成功：把读者对象放入 Session
             Reader reader = (Reader) result.getData();
-            HttpSession session = request.getSession();
             session.setAttribute("reader", reader);
             response.sendRedirect(request.getContextPath() + "/reader/home");
         } else {

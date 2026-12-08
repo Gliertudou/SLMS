@@ -23,7 +23,7 @@
     </div>
 
     <c:if test="${not empty msg}">
-        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}">${fn:escapeXml(msg)}</div>
+        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}" role="alert">${fn:escapeXml(msg)}</div>
     </c:if>
 
     <div class="card">
@@ -83,7 +83,7 @@
 
     <%-- 当前读者额度 --%>
     <c:if test="${not empty quota}">
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             我的借阅额度：信用分 <strong>${quota.creditScore}</strong>（${quota.levelName}档，最多可借 ${quota.maxBorrow} 本），
             当前在借 <strong>${quota.inUse}</strong> 本，剩余可借 <strong>${quota.available}</strong> 本
         </div>

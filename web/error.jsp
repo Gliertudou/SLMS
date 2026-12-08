@@ -14,7 +14,7 @@
     <div class="auth-card">
         <div class="auth-logo">书</div>
         <h1>提示</h1>
-        <div class="alert alert-err">${empty msg ? '您访问的页面不存在或发生错误' : msg}</div>
+        <div class="alert alert-err" role="alert">${empty msg ? '您访问的页面不存在或发生错误' : msg}</div>
         <a class="btn btn-primary btn-block" href="${pageContext.request.contextPath}/login">返回读者登录</a>
     </div>
 </div>

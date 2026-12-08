@@ -21,7 +21,7 @@
         <p class="sub">广州理工学院图书馆借阅管理系统</p>
 
         <c:if test="${not empty msg or not empty param.msg}">
-            <div class="alert alert-err">${not empty msg ? msg : param.msg}</div>
+            <div class="alert alert-err" role="alert">${not empty msg ? msg : param.msg}</div>
         </c:if>
 
         <form action="${pageContext.request.contextPath}/login" method="post">

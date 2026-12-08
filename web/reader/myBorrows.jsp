@@ -23,11 +23,11 @@
     </div>
 
     <c:if test="${not empty msg}">
-        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}">${fn:escapeXml(msg)}</div>
+        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}" role="alert">${fn:escapeXml(msg)}</div>
     </c:if>
 
     <c:if test="${not empty quota}">
-        <div class="alert alert-info">
+        <div class="alert alert-info" role="status">
             信用分 <strong>${quota.creditScore}</strong>（${quota.levelName}档，最多可借 ${quota.maxBorrow} 本），
             当前在借 <strong>${quota.inUse}</strong> 本，剩余额度 <strong>${quota.available}</strong> 本
         </div>
@@ -124,7 +124,7 @@
 
         <c:url var="baseUrl" value="/reader/myborrows"/>
         <c:if test="${pageBean.totalCount > 0}">
-            <div class="pager">
+            <div class="pager" role="navigation" aria-label="分页">
                 <span class="total">共 ${pageBean.totalPages} 页</span>
 
                 <c:choose>

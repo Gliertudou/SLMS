@@ -21,7 +21,7 @@
         <p class="sub">注册后信用分默认 100，即可借阅图书</p>
 
         <c:if test="${not empty msg}">
-            <div class="alert alert-err">${msg}</div>
+            <div class="alert alert-err" role="alert">${msg}</div>
         </c:if>
 
         <form action="${pageContext.request.contextPath}/register" method="post">

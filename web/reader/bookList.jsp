@@ -116,7 +116,7 @@
         </c:url>
 
         <c:if test="${pageBean.totalCount > 0}">
-            <div class="pager">
+            <div class="pager" role="navigation" aria-label="分页">
                 <span class="total">共 ${pageBean.totalPages} 页</span>
 
                 <c:choose>

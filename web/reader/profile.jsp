@@ -19,13 +19,13 @@
     </div>
 
     <c:if test="${not empty msg}">
-        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}">${fn:escapeXml(msg)}</div>
+        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}" role="alert">${fn:escapeXml(msg)}</div>
     </c:if>
 
     <%-- 个人资料 --%>
     <div class="card">
         <div class="card-header"><h2>个人资料</h2></div>
-        <form method="post" action="${ctx}/reader/profile" class="profile-form">
+        <form method="post" action="${ctx}/reader/profile" class="profile-form form-grid">
             <input type="hidden" name="action" value="profile"/>
             <div class="field">
                 <label>借阅卡号</label>
@@ -55,7 +55,7 @@
     <%-- 修改密码 --%>
     <div class="card">
         <div class="card-header"><h2>修改密码</h2></div>
-        <form method="post" action="${ctx}/reader/profile" class="profile-form">
+        <form method="post" action="${ctx}/reader/profile" class="profile-form form-grid">
             <input type="hidden" name="action" value="password"/>
             <div class="field">
                 <label for="oldPassword">原密码 <span class="req">*</span></label>

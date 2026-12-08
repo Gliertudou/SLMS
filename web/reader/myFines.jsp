@@ -20,7 +20,7 @@
     </div>
 
     <c:if test="${not empty msg}">
-        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}">${fn:escapeXml(msg)}</div>
+        <div class="alert ${msgOk ? 'alert-ok' : 'alert-err'}" role="alert">${fn:escapeXml(msg)}</div>
     </c:if>
 
     <div class="card">

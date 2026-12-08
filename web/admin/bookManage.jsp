@@ -24,7 +24,7 @@
 
     <div class="card">
         <div class="card-header"><h2>${book == null ? '新增图书' : '编辑图书'}</h2></div>
-        <form action="${ctx}/admin/bookManage" method="post" enctype="multipart/form-data">
+        <form action="${ctx}/admin/bookManage" method="post" enctype="multipart/form-data" class="form-grid">
             <input type="hidden" name="action" value="${book == null ? 'add' : 'update'}">
             <c:if test="${book != null}">
                 <input type="hidden" name="bookId" value="${book.bookId}">
@@ -66,7 +66,9 @@
                     <p class="hint">当前封面：<span class="book-cover cover-g${book.bookId % 6}"><span class="cover-title">${book.title}</span></span>（不选择文件则保留原封面）</p>
                 </c:if>
             </div>
-            <button class="btn btn-primary" type="submit">${book == null ? '新增' : '保存修改'}</button>
+            <div class="actions">
+                <button class="btn btn-primary" type="submit">${book == null ? '新增' : '保存修改'}</button>
+            </div>
         </form>
     </div>
 

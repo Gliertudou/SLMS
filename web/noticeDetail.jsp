@@ -155,7 +155,7 @@
             .notice-article { padding: 28px 22px; }
         }
     </style>
-    <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=1"></script>
 </head>
 <body>
     <div class="notice-page">

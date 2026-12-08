@@ -407,7 +407,7 @@
                 var(--glass-bg);
         }
     </style>
-    <script src="${pageContext.request.contextPath}/js/theme.js"></script>
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=1"></script>
 </head>
 <body class="landing">
     <nav class="landing-nav">

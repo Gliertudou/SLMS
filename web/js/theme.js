@@ -25,7 +25,7 @@
         var btns = document.querySelectorAll('[data-theme-toggle]');
         for (var i = 0; i < btns.length; i++) {
             btns[i].setAttribute('aria-pressed', light ? 'true' : 'false');
-            btns[i].setAttribute('title', light ? '切换到暗色模式' : '切换到亮色模式');
+            btns[i].setAttribute('title', light ? '\u5207\u6362\u5230\u6697\u8272\u6a21\u5f0f' : '\u5207\u6362\u5230\u4eae\u8272\u6a21\u5f0f');
         }
     }
 

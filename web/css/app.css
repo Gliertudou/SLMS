@@ -1609,7 +1609,9 @@ html.js-reveal .notice-item.is-revealed {
 .theme-toggle {
     flex: none;
     width: var(--ctl-sm);
+    height: var(--ctl-sm);
     padding: 0;
+    border-radius: 50%;
 }
 .theme-toggle svg { width: 16px; height: 16px; }
 .theme-toggle .ico-sun { display: none; }

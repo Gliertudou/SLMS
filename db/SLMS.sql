@@ -173,7 +173,7 @@ INSERT INTO admin (admin_id, username, password, real_name, role, status) VALUES
 INSERT INTO reader (reader_id, card_no, phone, password, name, gender, email, college, credit_score, status) VALUES
 (1,  'R10001', '13800000001', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '张三', '男', 'zhangsan@example.com',   '计算机学院',   100, 1),
 (2,  'R10002', '13800000002', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '李四', '女', 'lisi@example.com',       '外国语学院',   80,  1),
-(3,  'R10003', '13800000003', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '王五', '男', 'wangwu@example.com',     '计算机学院',   100, 0),
+(3,  'R10003', '13800000003', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '王五', '男', 'wangwu@example.com',     '计算机学院',   100, 1),
 (4,  'R10004', '13800000004', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '赵六', '女', 'zhaoliu@example.com',    '外国语学院',   100, 1),
 (5,  'R10005', '13800000005', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '孙七', '男', 'sunqi@example.com',      '经济管理学院', 100, 1),
 (6,  'R10006', '13900000006', '6ca13d52ca70c883e0f0bb101e425a89e8624de51db2d2392593af6a84118090', '测试读者', '男', 'test@example.com',      '计算机学院',   90,  1),
@@ -350,8 +350,8 @@ INSERT INTO borrow_record (borrow_id, reader_id, book_id, borrow_date, due_date,
 UPDATE book SET borrowed_count = 2, available_count = 0 WHERE book_id = 3;
 -- 书6：记录9(逾期) = 1 在借
 UPDATE book SET borrowed_count = 1, available_count = 1 WHERE book_id = 6;
--- 书8：记录11(在借) = 1 在借（另一复本为预约保留）
-UPDATE book SET borrowed_count = 1, available_count = 0 WHERE book_id = 8;
+-- 书8：记录11(在借) = 1 在借，另一复本可借（预约不占用库存）
+UPDATE book SET borrowed_count = 1, available_count = 1 WHERE book_id = 8;
 -- 书9：记录12(在借) = 1 在借
 UPDATE book SET borrowed_count = 1, available_count = 2 WHERE book_id = 9;
 -- 书10：记录13(逾期) = 1 在借
@@ -398,7 +398,7 @@ INSERT INTO reservation (reservation_id, reader_id, book_id, reserve_time, statu
 
 -- ---------- 罚金（12 条，覆盖 1未缴/2已缴） ----------
 INSERT INTO fine (fine_id, reader_id, borrow_id, amount, status, reason, create_time, pay_time) VALUES
-(1, 4, 9, 5.00, 1, '逾期归还罚金', '2026-11-06 10:00:00', NULL),
+(1, 4, 9, 5.00, 3, '逾期归还罚金', '2026-11-06 10:00:00', NULL),
 (2, 6, 14, 3.00, 1, '逾期归还罚金', '2026-09-21 10:00:00', NULL),
 (3, 6, 14, 2.00, 2, '逾期归还罚金', '2026-09-21 10:00:00', '2026-09-21 12:00:00'),
 (4, 1, 7, 8.50, 2, '逾期归还罚金', '2026-11-01 10:00:00', '2026-11-02 10:00:00'),

@@ -37,8 +37,8 @@
 
 | 端 | 功能 |
 |---|---|
-| **读者端** | 注册 / **图形验证码登录** / 退出；首页借阅概览；图书检索与详情；借书、还书、续借；预约排队与取消；罚金查询与扫码缴纳；信用分流水；星级评分与评论区；个人主页（修改姓名 / 邮箱 / 密码） |
-| **后台** | 管理员登录 / 退出；数据概览；读者管理；图书管理；借还柜台；预约队列；罚金管理；统计报表（表格 + 柱状图）；操作日志；管理员账号管理（仅超管） |
+| **读者端** | 注册 / **图形验证码登录** / 退出；首页借阅概览；图书检索与详情；借书、还书、续借；预约排队与取消；罚金查询与扫码缴纳、**罚金申诉**；信用分流水；星级评分与评论区；个人主页（修改姓名 / 邮箱 / 密码 / 学院） |
+| **后台** | 管理员登录 / 退出；数据概览；读者管理；图书管理；借还柜台；预约队列；罚金管理；**申诉管理**；统计报表（表格 + 柱状图）；操作日志；管理员账号管理（仅超管） |
 | **公共** | 产品落地页（文字探照灯效果 + **图书管理规则公告板**）；暗黑霓虹主题 + **亮色主题一键切换（橙红主色）**；响应式侧边栏（移动端底部 Dock）；操作日志审计；Session 30 分钟超时；**公告详情页（/notice?id=）** |
 
 ## 二、技术栈
@@ -56,9 +56,9 @@
 
 ## 三、数据库设计
 
-共 **10 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）。
+共 **11 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）。
 
-> 种子数据规模：管理员 5、读者 20、图书 80、借阅记录 60（17 在借 / 8 逾期 / 35 已还）、预约 10、罚金 12、信用流水 22、操作日志 25、评论 180、公告 6。借阅记录与图书库存严格对账，CHECK 约束全部满足。
+> 种子数据规模：管理员 5、读者 20、图书 80、借阅记录 60（17 在借 / 8 逾期 / 35 已还）、预约 10、罚金 14、罚金申诉 8、信用流水 22、操作日志 25、评论 180、公告 6。借阅记录与图书库存严格对账，CHECK 约束全部满足。
 
 | 表 | 说明 | 关键约束 |
 |---|---|---|
@@ -67,7 +67,8 @@
 | `book` | 图书 | `isbn` 唯一；`total_copies >= borrowed_count` |
 | `borrow_record` | 借阅记录 | 状态 1 借出 / 2 已还 / 3 逾期未还 |
 | `reservation` | 预约 | 同一读者同一 ISBN 仅 1 条有效预约 |
-| `fine` | 罚金 | 状态 1 未缴 / 2 已缴 |
+| `fine` | 罚金 | 状态 1 未缴 / 2 已缴 / 3 已免除 |
+| `fine_appeal` | 罚金申诉 | 状态 0 待处理 / 1 通过 / 2 驳回 |
 | `credit_log` | 信用日志 | 信用分变动流水 |
 | `operation_log` | 操作日志 | 后台写操作审计 |
 | `review` | 图书评论 | 评分 1-5 星 + 评论内容，一人一书一条 |
@@ -192,6 +193,7 @@ SLMS/
 - 预约仅当可借数量为 0 时允许；还书时若存在等待预约，该复本转为「预约保留」并通知队首。
 - 续借仅在未逾期、无有效预约、续借次数未达上限时允许。
 - 借书校验顺序：**可用额度 → 信用档位 → 停借状态 → 该书可借数量 → 本人是否已借同一 ISBN 未还**。
+- 借阅信用奖励：成功借阅每册 +1 信用分，每日累计上限 20 分，变动记录于信用流水。
 - 逾期罚金阶梯计费：逾期 1—7 天 0.20 元/天，8—14 天 0.50 元/天，15 天及以上 1.00 元/天，按天累加。
 - 评分：1—5 星必填，同一读者对同一本书仅一条评论，重复提交则更新。
 
@@ -213,6 +215,7 @@ SLMS/
 | `/reader/return`、`/reader/renew`（POST） | ReturnServlet / RenewServlet | 重定向回我的借阅 | 还书 / 续借 |
 | `/reader/reservation`（GET/POST） | ReservationServlet | `reader/myReservations.jsp` | 预约列表、创建、取消 |
 | `/reader/fine`（GET/POST） | FineServlet | `reader/myFines.jsp` | 罚金列表、扫码支付 |
+| `/reader/appeal`（GET/POST） | FineAppealServlet | `reader/myAppeals.jsp` | 罚金申诉提交与查看 |
 | `/reader/credit` | CreditServlet | `reader/myCredit.jsp` | 信用分额度与流水 |
 | `/reader/profile`（GET/POST） | ProfileServlet | `reader/profile.jsp` | 个人主页：姓名 / 邮箱 / 密码 |
 | `/admin/home` | AdminHomeServlet | `admin/index.jsp` | 后台数据概览 + 快捷入口 |
@@ -221,6 +224,7 @@ SLMS/
 | `/admin/counter` | CounterServlet | `admin/counter.jsp` | 柜台代借、代还、遗失赔偿 |
 | `/admin/reservationQueue` | ReservationQueueServlet | `admin/reservationQueue.jsp` | 预约队列查看、到书通知 |
 | `/admin/fineManage` | FineManageServlet | `admin/fineManage.jsp` | 罚金登记与标记缴纳 |
+| `/admin/appealManage` | AppealManageServlet | `admin/appealManage.jsp` | 罚金申诉处理（通过免除 / 驳回） |
 | `/admin/statistics` | StatisticsServlet | `admin/statistics.jsp` / `statisticsChart.jsp` | 统计报表与柱状图 |
 | `/admin/operationLog` | OperationLogServlet | `admin/operationLog.jsp` | 操作日志分页查询 |
 | `/admin/adminManage` | AdminManageServlet | `admin/adminManage.jsp` | 管理员账号管理（仅超管） |
@@ -232,8 +236,8 @@ SLMS/
 | 层 | 关键类 | 职责 |
 |---|---|---|
 | common | `PageBean`、`BorrowRule`、`FineRule`、`BorrowQuota`、`BorrowItem`、`Overview` | 分页、借阅 / 罚金规则、额度快照、统计 VO |
-| dao | `BookDao`、`BorrowDao`、`ReaderDao`、`ReaderCreditDao`、`ReservationDao`、`ReservationQueueDao`、`FineDao`、`CreditLogDao`、`StatisticsDao`、`ReviewDao`、`NoticeDao`、`AdminDao`、`OperationLogDao`、`CounterDao` | JDBC 数据访问 |
-| service | `BookService`、`BorrowService`、`ReaderService`、`ReservationService`、`ReservationQueueService`、`FineService`、`CreditService`、`StatisticsService`、`ReviewService`、`NoticeService`、`AdminService`、`CounterService` | 业务规则与事务 |
+| dao | `BookDao`、`BorrowDao`、`ReaderDao`、`ReaderCreditDao`、`ReservationDao`、`ReservationQueueDao`、`FineDao`、`FineAppealDao`、`CreditLogDao`、`StatisticsDao`、`ReviewDao`、`NoticeDao`、`AdminDao`、`OperationLogDao`、`CounterDao` | JDBC 数据访问 |
+| service | `BookService`、`BorrowService`、`ReaderService`、`ReservationService`、`ReservationQueueService`、`FineService`、`FineAppealService`、`CreditService`、`StatisticsService`、`ReviewService`、`NoticeService`、`AdminService`、`CounterService` | 业务规则与事务 |
 | controller | `controller/reader/*`、`controller/admin/*` | Servlet 路由与转发 |
 
 ### 3. 借阅核心实现
@@ -278,6 +282,7 @@ SLMS/
 | 图形验证码（读者登录） | `CaptchaUtil`（纯 `Graphics2D` 生成 4 位随机字符，无 0/1/I/O 易混淆字符；深灰背景 + 霓虹绿文字 + 干扰线和噪点）+ `CaptchaServlet` GET `/captcha` 写 Session key `"captcha"` 并禁用缓存；`LoginServlet` doPost 先校验验证码（忽略大小写、trim），正确后 `session.removeAttribute("captcha")` 一次性清除防重放；内置测试账户 `test` 免验证码 |
 | 账号冻结提示 | 读者首页 `reader/index.jsp` 在 `reader.status == 0` 时于顶部渲染红色警示条（`position: sticky` 吸顶、图标脉冲动画）；`ReaderHomeServlet` 每次访问用 `ReaderService.getById()` 回库刷新 Session 中的读者状态，管理员冻结 / 解冻后刷新即可生效，无需重新登录 |
 | 扫码支付（模拟） | 罚金弹窗内展示二维码 + 「已完成支付」按钮，提交后走原 `FineService.pay`，非真实支付 |
+| 罚金申诉 | `fine_appeal` 表 + `FineAppealDao`/`FineAppealService`；读者对未缴罚金提交申诉（同一罚金仅允许一条待处理申诉），管理员处理：通过则罚金状态置为「已免除(3)」、驳回则维持未缴；处理意见全程留痕，通过/驳回均写操作日志 |
 | 个人主页 | `ProfileServlet` 提供资料与密码修改；姓名 ≤50 字、邮箱格式校验、新密码 6—16 位含字母数字且两次一致；修改后同步 Session |
 | 首页数据概览 | `StatisticsDao.overview()` 单条聚合 SQL：在架图书、注册读者、在借册数、待处理预约、未缴罚金 |
 | 落地页文字探照灯 | 双层完全重叠文字，底层绿色固定，上层浅色 + 深色圆底由 `clip-path: circle()` 裁切，JS `requestAnimationFrame` 缓动跟随鼠标 |
@@ -301,5 +306,5 @@ FROM book b ORDER BY b.book_id;
 - 内置测试账户 `test / test123` 为内存对象（`readerId = 0`），适合界面浏览；借阅、还书、预约、评论等需要真实记录的功能请使用数据库账号。
 - `DBUtil` 中数据库账号密码为明文，实际部署时建议抽离为本地配置。
 - 罚金缴纳为模拟流程，不接真实支付，缴纳后不自动恢复停借状态。
-- 信用分扣减仅体现在种子数据与信用日志中，还书流程当前不做自动扣分。
+- 信用分加分已实现（借阅成功每册 +1，每日上限 20）；扣分仍仅体现在种子数据与信用日志中，逾期/违章还书流程当前不做自动扣分。
 - 种子数据中「等待中(status=1)」的预约仅表示排队等待，不占用复本；仅「已通知(status=2)」的预约对应一个已保留复本（体现为 `available_count` 相应减少）。

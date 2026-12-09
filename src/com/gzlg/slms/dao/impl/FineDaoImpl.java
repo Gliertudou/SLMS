@@ -137,6 +137,19 @@ public class FineDaoImpl implements FineDao {
         return 0;
     }
 
+    @Override
+    public int markExempted(int fineId) {
+        String sql = "UPDATE fine SET status = 3 WHERE fine_id = ? AND status = 1";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, fineId);
+            return ps.executeUpdate();
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return 0;
+    }
+
     private Fine mapRow(ResultSet rs) throws SQLException {
         Fine f = new Fine();
         f.setFineId(rs.getInt("fine_id"));

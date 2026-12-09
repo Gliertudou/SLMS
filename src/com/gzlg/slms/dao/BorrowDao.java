@@ -92,4 +92,12 @@ public interface BorrowDao {
      * @return {@link #RETURN_FAIL} 失败；0 成功且无预约通知；>0 成功且已通知的预约ID
      */
     int returnBook(BorrowRecord record, BigDecimal fineAmount, String fineReason);
+
+    /**
+     * 借阅信用分奖励：成功借阅一册后 +1 分（每日累计上限 20 分）。
+     * 事务内先统计读者当日已获借阅加分，未达上限则 credit_score+1 并写一条信用流水。
+     *
+     * @return 实际增加的信用分（0 表示当日已达上限，未加分）
+     */
+    int addBorrowCreditReward(int readerId, int bookId);
 }

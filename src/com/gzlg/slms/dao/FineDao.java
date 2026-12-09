@@ -44,4 +44,11 @@ public interface FineDao {
      * @return 受影响行数（0 表示不存在/已缴纳）
      */
     int markPaid(int fineId);
+
+    /**
+     * 申诉通过：免除罚金（status 1→3，视为已免除，无需缴纳）
+     *
+     * @return 受影响行数（0 表示不存在/非未缴状态）
+     */
+    int markExempted(int fineId);
 }

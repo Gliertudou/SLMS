@@ -90,7 +90,7 @@ CREATE TABLE fine (
     reader_id   INT           NOT NULL COMMENT '读者ID',
     borrow_id   INT           COMMENT '关联借阅记录(可空)',
     amount      DECIMAL(10,2) NOT NULL COMMENT '罚金金额',
-    status      TINYINT       NOT NULL DEFAULT 1 COMMENT '1未缴/2已缴',
+    status      TINYINT       NOT NULL DEFAULT 1 COMMENT '1未缴/2已缴/3已免除',
     reason      VARCHAR(200)  COMMENT '原因',
     create_time DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '产生时间',
     pay_time    DATETIME      COMMENT '缴纳时间',
@@ -135,6 +135,22 @@ CREATE TABLE review (
     CONSTRAINT chk_review_rating CHECK (rating BETWEEN 1 AND 5),
     INDEX idx_review_book (book_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='图书评论表';
+
+-- 10. 罚金申诉表
+CREATE TABLE fine_appeal (
+    appeal_id   INT AUTO_INCREMENT PRIMARY KEY COMMENT '申诉ID',
+    fine_id     INT          NOT NULL COMMENT '关联罚金ID',
+    reader_id   INT          NOT NULL COMMENT '读者ID',
+    reason      VARCHAR(500) NOT NULL COMMENT '申诉理由',
+    status      TINYINT      NOT NULL DEFAULT 0 COMMENT '0待处理/1通过/2驳回',
+    handle_note VARCHAR(200) COMMENT '处理意见',
+    create_time DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '提交时间',
+    handle_time DATETIME     COMMENT '处理时间',
+    CONSTRAINT fk_appeal_fine   FOREIGN KEY (fine_id)   REFERENCES fine(fine_id),
+    CONSTRAINT fk_appeal_reader FOREIGN KEY (reader_id) REFERENCES reader(reader_id),
+    INDEX idx_appeal_reader (reader_id),
+    INDEX idx_appeal_status (status)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='罚金申诉表';
 
 -- ============================================================
 -- 测试数据（丰富版）
@@ -393,7 +409,22 @@ INSERT INTO fine (fine_id, reader_id, borrow_id, amount, status, reason, create_
 (9, 15, 27, 10.00, 1, '逾期归还罚金', '2026-11-18 10:00:00', NULL),
 (10, 3, 2, 2.00, 2, '图书污损赔偿', '2026-11-20 10:00:00', '2026-11-20 14:00:00'),
 (11, 20, 45, 20.00, 1, '图书遗失赔偿', '2026-11-16 10:00:00', NULL),
-(12, 16, 41, 6.00, 2, '逾期归还罚金', '2026-11-07 10:00:00', '2026-11-08 10:00:00');
+(12, 16, 41, 6.00, 2, '逾期归还罚金', '2026-11-07 10:00:00', '2026-11-08 10:00:00'),
+-- 以下为「测试读者」reader_id=6 补充的罚金，用于一站式测试罚金申诉（覆盖待处理/已驳回/可提交三种状态）
+(13, 6, 14, 4.50, 1, '图书污损赔偿', '2026-11-21 10:00:00', NULL),
+(14, 6, 13, 2.80, 1, '逾期归还罚金', '2026-11-22 10:00:00', NULL);
+
+-- ---------- 罚金申诉（6 条，覆盖 0待处理/1通过/2驳回） ----------
+INSERT INTO fine_appeal (appeal_id, fine_id, reader_id, reason, status, handle_note, create_time, handle_time) VALUES
+(1, 1, 4,  '因突发疾病住院，未能及时归还图书，希望酌情免除罚金。', 1, '经核实病历属实，同意免除罚金。', '2026-11-07 09:00:00', '2026-11-08 10:00:00'),
+(2, 2, 6,  '图书馆通知短信延迟到达，导致逾期归还，申请减免。', 2, '系统短信发送记录正常，驳回申诉。', '2026-09-22 10:00:00', '2026-09-23 10:00:00'),
+(3, 5, 11, '国庆假期返乡车票紧张，延迟返校归还，请求宽限。', 0, NULL, '2026-10-17 10:00:00', NULL),
+(4, 7, 5,  '所借图书被室友误还至其他校区，实际未遗失，申请复核。', 0, NULL, '2026-11-11 10:00:00', NULL),
+(5, 9, 15, '外出实习未能及时还书，附实习单位证明，申请减免。', 0, NULL, '2026-11-19 10:00:00', NULL),
+(6, 11, 20, '图书遗失已找回并归还，申请退还遗失赔偿款。', 0, NULL, '2026-11-17 10:00:00', NULL),
+-- 以下为「测试读者」reader_id=6 补充的申诉，覆盖待处理/已驳回状态，便于测试「我的申诉」列表
+(7, 13, 6, '借阅期间书本不慎受潮，已主动报备并配合处理，申请减免污损赔偿。', 0, NULL, '2026-11-23 10:00:00', NULL),
+(8, 14, 6, '因外出实习错过还书时间，附实习单位证明，申请减免逾期罚金。', 2, '系统无免责证明备案记录，驳回申诉。', '2026-11-24 10:00:00', '2026-11-25 10:00:00');
 
 -- ---------- 信用流水（每个读者完整流水，change_value 与 credit_after 自洽） ----------
 INSERT INTO credit_log (log_id, reader_id, change_value, credit_after, reason, create_time) VALUES
@@ -683,6 +714,6 @@ INSERT INTO notice (notice_id, title, category, summary, content, publish_time) 
  '2026-03-11 10:05:00'),
 
 (6, '读者信用分管理办法', '信用管理',
- '信用分满分100，逾期、违章扣分，按时归还奖励。',
- '一、读者初始信用分为100分。\n二、逾期归还每次扣10分，图书遗失、损坏赔偿后扣20分，其他违章视情节扣分。\n三、信用分90分及以上可借5本，80—89分可借4本，60—79分可借3本，低于60分暂停借阅。\n四、信用分可通过按时归还、参加图书馆活动等方式恢复。\n五、信用分变动全程记录于信用流水，读者可在个人中心查询。',
+ '信用分满分100，逾期、违章扣分，借阅成功每册加1分。',
+ '一、读者初始信用分为100分。\n二、成功借阅图书每册加1分，每日累计加分上限为20分。\n三、逾期归还每次扣10分，图书遗失、损坏赔偿后扣20分，其他违章视情节扣分。\n四、信用分90分及以上可借5本，80—89分可借4本，60—79分可借3本，低于60分暂停借阅。\n五、信用分变动全程记录于信用流水，读者可在个人中心查询。',
  '2026-05-19 15:50:00');

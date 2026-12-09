@@ -9,8 +9,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>我的罚金 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.5">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.6">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.6"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -56,7 +56,8 @@
                         <td>
                             <c:choose>
                                 <c:when test="${f.status == 1}"><span class="tag tag-danger">未缴纳</span></c:when>
-                                <c:otherwise><span class="tag tag-ok">已缴纳</span></c:otherwise>
+                                <c:when test="${f.status == 2}"><span class="tag tag-ok">已缴纳</span></c:when>
+                                <c:otherwise><span class="tag tag-info">已免除</span></c:otherwise>
                             </c:choose>
                         </td>
                         <td class="ops">
@@ -66,6 +67,12 @@
                                         data-amount="<fmt:formatNumber value="${f.amount}" type="number"
                                                                       minFractionDigits="2" maxFractionDigits="2"/>">
                                     缴纳
+                                </button>
+                                <button type="button" class="btn btn-plain btn-sm appeal-btn"
+                                        data-fine-id="${f.fineId}"
+                                        data-amount="<fmt:formatNumber value="${f.amount}" type="number"
+                                                                      minFractionDigits="2" maxFractionDigits="2"/>">
+                                    申诉
                                 </button>
                             </c:if>
                         </td>
@@ -106,6 +113,25 @@
     </div>
 </div>
 
+<%-- 罚金申诉弹窗 --%>
+<div class="modal-mask" id="appealModal" hidden>
+    <div class="modal-card">
+        <div class="modal-head">
+            <h3>罚金申诉</h3>
+            <button type="button" class="modal-close" id="appealClose" aria-label="关闭">×</button>
+        </div>
+        <p class="modal-amount">申诉罚金金额：<strong id="appealAmount">0.00</strong> 元</p>
+        <form method="post" action="${ctx}/reader/appeal" id="appealForm">
+            <input type="hidden" name="action" value="submit"/>
+            <input type="hidden" name="fineId" id="appealFineId" value=""/>
+            <label for="appealReason" class="form-label">申诉理由</label>
+            <textarea class="input" id="appealReason" name="reason" rows="4" maxlength="500"
+                      placeholder="请说明申诉理由，如：因生病住院未能及时归还图书等" required></textarea>
+            <button type="submit" class="btn btn-primary btn-block">提交申诉</button>
+        </form>
+    </div>
+</div>
+
 <script>
     /* 打开/关闭扫码支付弹窗 */
     (function () {
@@ -133,6 +159,37 @@
 
         document.getElementById('payClose').addEventListener('click', close);
         // 点击遮罩空白处也可关闭
+        modal.addEventListener('click', function (e) {
+            if (e.target === modal) {
+                close();
+            }
+        });
+    })();
+
+    /* 打开/关闭罚金申诉弹窗 */
+    (function () {
+        var modal = document.getElementById('appealModal');
+        var fineIdInput = document.getElementById('appealFineId');
+        var amountEl = document.getElementById('appealAmount');
+
+        function open(fineId, amount) {
+            fineIdInput.value = fineId;
+            amountEl.textContent = amount;
+            modal.hidden = false;
+        }
+
+        function close() {
+            modal.hidden = true;
+        }
+
+        var buttons = document.querySelectorAll('.appeal-btn');
+        for (var i = 0; i < buttons.length; i++) {
+            buttons[i].addEventListener('click', function () {
+                open(this.getAttribute('data-fine-id'), this.getAttribute('data-amount'));
+            });
+        }
+
+        document.getElementById('appealClose').addEventListener('click', close);
         modal.addEventListener('click', function (e) {
             if (e.target === modal) {
                 close();

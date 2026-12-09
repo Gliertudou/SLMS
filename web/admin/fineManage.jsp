@@ -8,9 +8,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>罚金管理 - 广州理工学院图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.5">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
-    <script src="${pageContext.request.contextPath}/js/confirm.js?v=3.5"></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.6">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.6"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js?v=3.6"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>
@@ -51,6 +51,7 @@
                 <option value="">全部</option>
                 <option value="1" ${status == 1 ? 'selected' : ''}>未缴</option>
                 <option value="2" ${status == 2 ? 'selected' : ''}>已缴</option>
+                <option value="3" ${status == 3 ? 'selected' : ''}>已免除</option>
             </select>
             <button class="btn btn-primary" type="submit">筛选</button>
             <a class="btn btn-plain" href="${ctx}/admin/fineManage">全部</a>
@@ -74,7 +75,8 @@
                     <td>
                         <c:choose>
                             <c:when test="${f.status == 1}"><span class="tag tag-warn">未缴</span></c:when>
-                            <c:otherwise><span class="tag tag-ok">已缴</span></c:otherwise>
+                            <c:when test="${f.status == 2}"><span class="tag tag-ok">已缴</span></c:when>
+                            <c:otherwise><span class="tag tag-info">已免除</span></c:otherwise>
                         </c:choose>
                     </td>
                     <td><fmt:formatDate value="${f.createTime}" pattern="yyyy-MM-dd HH:mm"/></td>

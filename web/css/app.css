@@ -1502,6 +1502,20 @@ th.col-label { width: 140px; font-weight: 400; color: var(--text-secondary); bac
     color: var(--brand-amber);
 }
 
+/* 弹窗内表单标签与文本域 */
+.modal-card .form-label {
+    display: block;
+    margin-bottom: 7px;
+    font-size: var(--text-sm);
+    font-weight: 550;
+    color: var(--text-pure);
+}
+.modal-card textarea.input {
+    margin-bottom: var(--s-4);
+    resize: vertical;
+    min-height: 88px;
+}
+
 /* 二维码：无白色边框，直接贴合弹窗深色背景 */
 .qr-box {
     display: flex;

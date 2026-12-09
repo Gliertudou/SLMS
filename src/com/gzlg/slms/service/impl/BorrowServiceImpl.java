@@ -85,9 +85,13 @@ public class BorrowServiceImpl implements BorrowService {
         record.setBookTitle(book.getTitle());
         record.setIsbn(book.getIsbn());
 
+        // 借阅成功信用分奖励：每册 +1，每日上限 20（独立事务，失败不影响借书结果）
+        int reward = borrowDao.addBorrowCreditReward(readerId, bookId);
+
         String dueText = new SimpleDateFormat("yyyy-MM-dd").format(record.getDueDate());
         Result result = Result.ok(record);
-        result.setMsg("借阅成功：《" + book.getTitle() + "》，应还日期 " + dueText);
+        result.setMsg("借阅成功：《" + book.getTitle() + "》，应还日期 " + dueText
+                + (reward > 0 ? "，信用分 +" + reward : ""));
         return result;
     }
 
@@ -146,9 +150,13 @@ public class BorrowServiceImpl implements BorrowService {
         record.setBookTitle(book.getTitle());
         record.setIsbn(book.getIsbn());
 
+        // 借阅成功信用分奖励：每册 +1，每日上限 20（独立事务，失败不影响借书结果）
+        int reward = borrowDao.addBorrowCreditReward(readerId, bookId);
+
         Result result = Result.ok(record);
         result.setMsg("预约取书成功：《" + book.getTitle() + "》，应还日期 "
-                + new SimpleDateFormat("yyyy-MM-dd").format(record.getDueDate()) + "（预约已完成）");
+                + new SimpleDateFormat("yyyy-MM-dd").format(record.getDueDate()) + "（预约已完成）"
+                + (reward > 0 ? "，信用分 +" + reward : ""));
         return result;
     }
 

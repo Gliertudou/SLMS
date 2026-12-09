@@ -18,6 +18,12 @@ public final class BorrowRule {
     /** 每次续借延长的天数 */
     public static final int RENEW_DAYS = 30;
 
+    /** 每次成功借阅一册奖励的信用分 */
+    public static final int BORROW_CREDIT_REWARD = 1;
+
+    /** 借阅奖励信用分每日累计上限 */
+    public static final int DAILY_CREDIT_REWARD_MAX = 20;
+
     private BorrowRule() {
     }
 

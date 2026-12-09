@@ -1,5 +1,6 @@
 package com.gzlg.slms.dao.impl;
 
+import com.gzlg.slms.common.BorrowRule;
 import com.gzlg.slms.dao.BorrowDao;
 import com.gzlg.slms.entity.BorrowRecord;
 import com.gzlg.slms.util.DBUtil;
@@ -430,6 +431,84 @@ public class BorrowDaoImpl implements BorrowDao {
                 }
             }
             return RETURN_FAIL;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                } catch (SQLException ignore) {
+                    // 连接即将关闭，忽略
+                }
+                try {
+                    conn.close();
+                } catch (SQLException ignore) {
+                    // 关闭失败忽略
+                }
+            }
+        }
+    }
+
+    @Override
+    public int addBorrowCreditReward(int readerId, int bookId) {
+        Connection conn = null;
+        try {
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+
+            // 1. 统计读者当日已获借阅信用奖励（reason 以「借阅奖励」标记，按自然日）
+            int todayReward = 0;
+            String countSql = "SELECT COALESCE(SUM(change_value), 0) FROM credit_log "
+                    + "WHERE reader_id = ? AND change_value > 0 AND reason LIKE '借阅奖励%' "
+                    + "AND create_time >= CURDATE()";
+            try (PreparedStatement ps = conn.prepareStatement(countSql)) {
+                ps.setInt(1, readerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        todayReward = rs.getInt(1);
+                    }
+                }
+            }
+
+            // 2. 已达每日上限，不加分
+            if (todayReward >= BorrowRule.DAILY_CREDIT_REWARD_MAX) {
+                conn.rollback();
+                return 0;
+            }
+
+            // 3. credit_score +1
+            String updateScoreSql = "UPDATE reader SET credit_score = credit_score + 1 WHERE reader_id = ?";
+            int updated;
+            try (PreparedStatement ps = conn.prepareStatement(updateScoreSql)) {
+                ps.setInt(1, readerId);
+                updated = ps.executeUpdate();
+            }
+            if (updated == 0) {
+                conn.rollback();
+                return 0;
+            }
+
+            // 4. 写信用流水（reason 标记为「借阅奖励」，credit_after 取最新值）
+            String insertLogSql = "INSERT INTO credit_log(reader_id, change_value, credit_after, reason, create_time) "
+                    + "VALUES(?, ?, (SELECT credit_score FROM reader WHERE reader_id = ?), ?, NOW())";
+            try (PreparedStatement ps = conn.prepareStatement(insertLogSql)) {
+                ps.setInt(1, readerId);
+                ps.setInt(2, BorrowRule.BORROW_CREDIT_REWARD);
+                ps.setInt(3, readerId);
+                ps.setString(4, "借阅奖励：图书 #" + bookId);
+                ps.executeUpdate();
+            }
+
+            conn.commit();
+            return BorrowRule.BORROW_CREDIT_REWARD;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ignore) {
+                    // 回滚失败无补救手段，忽略
+                }
+            }
+            return 0;
         } finally {
             if (conn != null) {
                 try {

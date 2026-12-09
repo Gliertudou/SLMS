@@ -53,8 +53,8 @@ public class ReaderDaoImpl implements ReaderDao {
 
     @Override
     public int insert(Reader reader) {
-        String sql = "INSERT INTO reader(card_no, phone, password, name, gender, email, credit_score, status) "
-                + "VALUES(?,?,?,?,?,?,?,?)";
+        String sql = "INSERT INTO reader(card_no, phone, password, name, gender, email, college, credit_score, status) "
+                + "VALUES(?,?,?,?,?,?,?,?,?)";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             ps.setString(1, reader.getCardNo());
@@ -63,8 +63,9 @@ public class ReaderDaoImpl implements ReaderDao {
             ps.setString(4, reader.getName());
             ps.setString(5, reader.getGender());
             ps.setString(6, reader.getEmail());
-            ps.setInt(7, reader.getCreditScore());
-            ps.setInt(8, reader.getStatus());
+            ps.setString(7, reader.getCollege());
+            ps.setInt(8, reader.getCreditScore());
+            ps.setInt(9, reader.getStatus());
             ps.executeUpdate();
             try (ResultSet rs = ps.getGeneratedKeys()) {
                 if (rs.next()) {
@@ -155,8 +156,8 @@ public class ReaderDaoImpl implements ReaderDao {
     }
 
     @Override
-    public int updateProfile(int readerId, String name, String email) {
-        String sql = "UPDATE reader SET name = ?, email = ? WHERE reader_id = ?";
+    public int updateProfile(int readerId, String name, String email, String college) {
+        String sql = "UPDATE reader SET name = ?, email = ?, college = ? WHERE reader_id = ?";
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {
             ps.setString(1, name);
@@ -165,7 +166,12 @@ public class ReaderDaoImpl implements ReaderDao {
             } else {
                 ps.setString(2, email);
             }
-            ps.setInt(3, readerId);
+            if (college == null || college.isEmpty()) {
+                ps.setNull(3, java.sql.Types.VARCHAR);
+            } else {
+                ps.setString(3, college);
+            }
+            ps.setInt(4, readerId);
             return ps.executeUpdate();
         } catch (SQLException e) {
             e.printStackTrace();

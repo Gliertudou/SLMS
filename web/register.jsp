@@ -6,8 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者注册 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.4">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.4"></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.5">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
 </head>
 <body>
 <button class="btn btn-plain btn-sm theme-toggle theme-fab" type="button" data-theme-toggle aria-pressed="false" title="切换到亮色模式">
@@ -52,6 +52,18 @@
                 <select class="input" id="gender" name="gender">
                     <option value="男" ${param.gender eq '男' ? 'selected' : ''}>男</option>
                     <option value="女" ${param.gender eq '女' ? 'selected' : ''}>女</option>
+                </select>
+            </div>
+            <div class="field">
+                <label for="college">学院 / 专业<span class="req"> *</span></label>
+                <select class="input" id="college" name="college" required>
+                    <option value="">请选择学院</option>
+                    <option value="计算机学院" ${param.college eq '计算机学院' ? 'selected' : ''}>计算机学院</option>
+                    <option value="电子信息学院" ${param.college eq '电子信息学院' ? 'selected' : ''}>电子信息学院</option>
+                    <option value="机械工程学院" ${param.college eq '机械工程学院' ? 'selected' : ''}>机械工程学院</option>
+                    <option value="外国语学院" ${param.college eq '外国语学院' ? 'selected' : ''}>外国语学院</option>
+                    <option value="经济管理学院" ${param.college eq '经济管理学院' ? 'selected' : ''}>经济管理学院</option>
+                    <option value="艺术设计学院" ${param.college eq '艺术设计学院' ? 'selected' : ''}>艺术设计学院</option>
                 </select>
             </div>
             <div class="field">

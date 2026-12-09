@@ -83,6 +83,54 @@ public class BookDaoImpl implements BookDao {
         return categories;
     }
 
+    @Override
+    public List<Book> recommend(List<String> categories, int excludeBookId, int limit) {
+        List<Object> params = new ArrayList<Object>();
+        StringBuilder sql = new StringBuilder();
+        sql.append("SELECT b.book_id, b.isbn, b.title, b.author, b.publisher, b.category, ")
+           .append("b.publish_date, b.total_copies, b.borrowed_count, b.available_count, ")
+           .append("b.cover, b.status, b.create_time ")
+           .append("FROM book b ")
+           .append("LEFT JOIN (SELECT book_id, COUNT(*) AS borrow_cnt FROM borrow_record GROUP BY book_id) br ")
+           .append("  ON br.book_id = b.book_id ")
+           .append("LEFT JOIN (SELECT book_id, AVG(rating) AS avg_rating FROM review GROUP BY book_id) rv ")
+           .append("  ON rv.book_id = b.book_id ")
+           .append("WHERE b.status = 1 ");
+        if (categories != null && !categories.isEmpty()) {
+            sql.append("AND b.category IN (");
+            for (int i = 0; i < categories.size(); i++) {
+                if (i > 0) {
+                    sql.append(", ");
+                }
+                sql.append("?");
+            }
+            sql.append(") ");
+            params.addAll(categories);
+        }
+        if (excludeBookId > 0) {
+            sql.append("AND b.book_id <> ? ");
+            params.add(excludeBookId);
+        }
+        // 加权排序：借阅次数权重 3 + 平均评分权重 2 + 可借数权重 1，热度高者优先
+        sql.append("ORDER BY (COALESCE(br.borrow_cnt, 0) * 3 + COALESCE(rv.avg_rating, 0) * 2 + b.available_count) DESC, ")
+           .append("b.book_id ASC LIMIT ?");
+        params.add(limit);
+
+        List<Book> books = new ArrayList<Book>();
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql.toString())) {
+            bindParams(ps, params);
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    books.add(mapRow(rs));
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return books;
+    }
+
     // ==================== 组员C：后台 CRUD/藏量 ====================
 
     @Override

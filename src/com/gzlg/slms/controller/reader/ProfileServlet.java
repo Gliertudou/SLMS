@@ -77,7 +77,8 @@ public class ProfileServlet extends HttpServlet {
             result = readerService.updateProfile(
                     reader.getReaderId(),
                     request.getParameter("name"),
-                    request.getParameter("email"));
+                    request.getParameter("email"),
+                    request.getParameter("college"));
             if (result.isSuccess()) {
                 // 资料变更后同步 Session，顶部栏姓名即时更新
                 session.setAttribute("reader", result.getData());

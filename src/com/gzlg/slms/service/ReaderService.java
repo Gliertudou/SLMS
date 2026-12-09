@@ -50,10 +50,10 @@ public interface ReaderService {
     Result resetPassword(int readerId);
 
     /**
-     * 读者修改个人资料（姓名、邮箱）
+     * 读者修改个人资料（姓名、邮箱、学院）
      * 成功时 data 为更新后的 Reader
      */
-    Result updateProfile(int readerId, String name, String email);
+    Result updateProfile(int readerId, String name, String email, String college);
 
     /**
      * 读者修改密码（校验原密码、新密码格式与确认一致性）

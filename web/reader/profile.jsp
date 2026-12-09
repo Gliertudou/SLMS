@@ -8,8 +8,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>个人主页 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.4">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.4"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.5">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -45,6 +45,18 @@
                 <label for="email">邮箱</label>
                 <input class="input" id="email" name="email" type="email" maxlength="100"
                        value="${fn:escapeXml(profile.email)}" placeholder="example@mail.com"/>
+            </div>
+            <div class="field">
+                <label for="college">学院 / 专业</label>
+                <select class="input" id="college" name="college">
+                    <option value="">未选择</option>
+                    <option value="计算机学院" ${profile.college eq '计算机学院' ? 'selected' : ''}>计算机学院</option>
+                    <option value="电子信息学院" ${profile.college eq '电子信息学院' ? 'selected' : ''}>电子信息学院</option>
+                    <option value="机械工程学院" ${profile.college eq '机械工程学院' ? 'selected' : ''}>机械工程学院</option>
+                    <option value="外国语学院" ${profile.college eq '外国语学院' ? 'selected' : ''}>外国语学院</option>
+                    <option value="经济管理学院" ${profile.college eq '经济管理学院' ? 'selected' : ''}>经济管理学院</option>
+                    <option value="艺术设计学院" ${profile.college eq '艺术设计学院' ? 'selected' : ''}>艺术设计学院</option>
+                </select>
             </div>
             <div class="actions">
                 <button type="submit" class="btn btn-primary">保存资料</button>

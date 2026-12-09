@@ -50,9 +50,9 @@ public interface ReaderDao {
     int updateStatus(int readerId, int status);
 
     /**
-     * 更新个人资料（姓名、邮箱）
+     * 更新个人资料（姓名、邮箱、学院）
      */
-    int updateProfile(int readerId, String name, String email);
+    int updateProfile(int readerId, String name, String email, String college);
 
     /**
      * 更新密码（传入 SHA-256 哈希值）

@@ -176,7 +176,7 @@ public class ReaderServiceImpl implements ReaderService {
     }
 
     @Override
-    public Result updateProfile(int readerId, String name, String email) {
+    public Result updateProfile(int readerId, String name, String email, String college) {
         Reader r = readerDao.findById(readerId);
         if (r == null) {
             return Result.fail("读者不存在");
@@ -195,11 +195,16 @@ public class ReaderServiceImpl implements ReaderService {
         if (!e.isEmpty() && !e.matches("^[\\w.+-]+@[\\w-]+(\\.[\\w-]+)+$")) {
             return Result.fail("邮箱格式不正确");
         }
-        if (readerDao.updateProfile(readerId, n, e) <= 0) {
+        String c = college == null ? "" : college.trim();
+        if (c.length() > 50) {
+            return Result.fail("学院不能超过50个字符");
+        }
+        if (readerDao.updateProfile(readerId, n, e, c) <= 0) {
             return Result.fail("保存失败，请重试");
         }
         r.setName(n);
         r.setEmail(e.isEmpty() ? null : e);
+        r.setCollege(c.isEmpty() ? null : c);
         return Result.ok(r);
     }
 

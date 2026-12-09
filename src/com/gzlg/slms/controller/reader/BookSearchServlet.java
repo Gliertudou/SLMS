@@ -2,15 +2,20 @@ package com.gzlg.slms.controller.reader;
 
 import com.gzlg.slms.common.PageBean;
 import com.gzlg.slms.entity.Book;
+import com.gzlg.slms.entity.Reader;
 import com.gzlg.slms.service.BookService;
+import com.gzlg.slms.service.RecommendService;
 import com.gzlg.slms.service.impl.BookServiceImpl;
+import com.gzlg.slms.service.impl.RecommendServiceImpl;
 
 import javax.servlet.ServletException;
 import javax.servlet.annotation.WebServlet;
 import javax.servlet.http.HttpServlet;
 import javax.servlet.http.HttpServletRequest;
 import javax.servlet.http.HttpServletResponse;
+import javax.servlet.http.HttpSession;
 import java.io.IOException;
+import java.util.List;
 
 /**
  * 读者端图书检索（组合条件 + 仅看可借 + 分页）
@@ -22,6 +27,8 @@ public class BookSearchServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
     private final BookService bookService = new BookServiceImpl();
+
+    private final RecommendService recommendService = new RecommendServiceImpl();
 
     @Override
     protected void doGet(HttpServletRequest request, HttpServletResponse response)
@@ -43,7 +50,34 @@ public class BookSearchServlet extends HttpServlet {
         request.setAttribute("category", category);
         request.setAttribute("onlyAvailable", Boolean.valueOf(onlyAvailable));
 
+        // 个性化推荐：根据读者学院生成推荐书单（首次进入检索页即展示）
+        loadRecommendations(request);
+
         request.getRequestDispatcher("/reader/bookList.jsp").forward(request, response);
+    }
+
+    /**
+     * 从 Session 读取当前读者，按学院生成推荐书单放入 request。
+     * 仅在无检索条件（首次进入）时展示，避免干扰主动搜索的结果阅读。
+     */
+    private void loadRecommendations(HttpServletRequest request) {
+        boolean hasCondition = request.getParameter("title") != null
+                || request.getParameter("author") != null
+                || request.getParameter("category") != null;
+        if (hasCondition) {
+            return;
+        }
+        HttpSession session = request.getSession(false);
+        if (session == null) {
+            return;
+        }
+        Reader reader = (Reader) session.getAttribute("reader");
+        if (reader == null) {
+            return;
+        }
+        List<Book> recommends = recommendService.recommend(reader.getCollege(), 0);
+        request.setAttribute("recommendCollege", reader.getCollege());
+        request.setAttribute("recommendBooks", recommends);
     }
 
     private String trim(String value) {

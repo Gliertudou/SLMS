@@ -12,8 +12,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>图书检索 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.4">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.4"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.5">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -56,6 +56,33 @@
             </div>
         </form>
     </div>
+
+    <c:if test="${not empty recommendBooks}">
+        <div class="card recommend-card">
+            <div class="card-header">
+                <h2>为你推荐</h2>
+                <span class="recommend-hint">
+                    <c:choose>
+                        <c:when test="${not empty recommendCollege}">根据「${fn:escapeXml(recommendCollege)}」为你精选</c:when>
+                        <c:otherwise>热门图书</c:otherwise>
+                    </c:choose>
+                </span>
+            </div>
+            <div class="recommend-grid">
+                <c:forEach var="rb" items="${recommendBooks}">
+                    <a class="recommend-item" href="${ctx}/reader/book?id=${rb.bookId}">
+                        <div class="book-cover cover-g${rb.bookId % 6}">
+                            <span class="cover-title">${fn:escapeXml(rb.title)}</span>
+                        </div>
+                        <div class="recommend-meta">
+                            <span class="recommend-title">${fn:escapeXml(rb.title)}</span>
+                            <span class="recommend-cat">${fn:escapeXml(rb.category)}</span>
+                        </div>
+                    </a>
+                </c:forEach>
+            </div>
+        </div>
+    </c:if>
 
     <div class="card">
         <div class="card-header"><h2>检索结果</h2></div>

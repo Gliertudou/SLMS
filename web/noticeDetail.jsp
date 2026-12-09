@@ -14,7 +14,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${fn:escapeXml(notice.title)} - 图书馆管理规则公告</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.4">
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.5">
     <style>
         body { min-height: 100vh; }
         .notice-page {
@@ -164,7 +164,7 @@
             .notice-article { padding: 28px 22px; }
         }
     </style>
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.4"></script>
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.5"></script>
 </head>
 <body>
     <div class="notice-page">

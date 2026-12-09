@@ -37,6 +37,7 @@ public class RegisterServlet extends HttpServlet {
         String password = request.getParameter("password");
         String confirmPassword = request.getParameter("confirmPassword");
         String gender = request.getParameter("gender");
+        String college = request.getParameter("college");
         String email = request.getParameter("email");
 
         // 基本非空与格式校验
@@ -52,12 +53,17 @@ public class RegisterServlet extends HttpServlet {
             forwardWithMsg(request, response, "两次输入的密码不一致");
             return;
         }
+        if (college == null || college.trim().isEmpty()) {
+            forwardWithMsg(request, response, "请选择学院");
+            return;
+        }
 
         Reader reader = new Reader();
         reader.setName(name.trim());
         reader.setPhone(phone);
         reader.setPassword(password);
         reader.setGender(gender == null || gender.trim().isEmpty() ? "男" : gender);
+        reader.setCollege(college.trim());
         reader.setEmail(email == null || email.trim().isEmpty() ? null : email.trim());
 
         Result result = readerService.register(reader);

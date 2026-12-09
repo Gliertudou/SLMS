@@ -18,6 +18,16 @@ public interface BookDao {
 
     List<String> listCategories();
 
+    /**
+     * 推荐查询：在指定分类中，按「借阅热度 + 平均评分 + 可借数」加权排序取前 limit 本
+     * （仅统计上架图书；categories 为空或 null 时按全站热门）
+     *
+     * @param categories 兴趣分类列表（可能为空）
+     * @param excludeBookId 排除的图书ID（0 表示不排除）
+     * @param limit 返回条数
+     */
+    List<Book> recommend(List<String> categories, int excludeBookId, int limit);
+
     // ==================== 组员C：后台 CRUD/藏量 ====================
 
     int insert(Book book);

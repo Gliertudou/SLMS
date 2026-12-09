@@ -9,8 +9,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>信用分流水 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.7">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.7"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.8">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.8"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>
@@ -40,6 +40,37 @@
                 </div>
             </div>
         </div>
+
+        <%-- 账号状态提示：冻结/解冻规则人性化说明 --%>
+        <c:if test="${quota.status == 0}">
+            <div class="credit-banner credit-banner-frozen">
+                <span class="credit-banner-ico">⚠</span>
+                <div class="credit-banner-body">
+                    <strong>您的账号已被冻结（暂停借阅）</strong>
+                    <p>信用分低于 60 分时系统会自动冻结账号。当前信用分 <b>${quota.creditScore}</b>，
+                        达到 <b>60 分</b> 后将自动解冻。您可通过申诉免除罚金、按时归还等方式恢复信用。</p>
+                </div>
+            </div>
+        </c:if>
+        <c:if test="${quota.status == 2}">
+            <div class="credit-banner credit-banner-cancel">
+                <span class="credit-banner-ico">✕</span>
+                <div class="credit-banner-body">
+                    <strong>该账号已注销</strong>
+                    <p>已注销的账号无法借阅图书，如需恢复请联系图书馆管理员。</p>
+                </div>
+            </div>
+        </c:if>
+        <c:if test="${quota.status == 1 and quota.creditScore < 60}">
+            <div class="credit-banner credit-banner-warn">
+                <span class="credit-banner-ico">!</span>
+                <div class="credit-banner-body">
+                    <strong>信用分偏低</strong>
+                    <p>当前信用分 <b>${quota.creditScore}</b>，已低于 60 分警戒线，请及时修复信用，
+                        以免账号被冻结。借阅每册 +1 分，申诉通过可回补扣分。</p>
+                </div>
+            </div>
+        </c:if>
     </c:if>
 
     <div class="card">

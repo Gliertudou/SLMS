@@ -12,8 +12,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>图书检索 - 图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.7">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.7"></script>
+    <link rel="stylesheet" href="${ctx}/css/app.css?v=3.8">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.8"></script>
 </head>
 <body>
 <%@ include file="/common/reader-nav.jsp" %>

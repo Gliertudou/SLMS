@@ -15,11 +15,17 @@ public class BorrowQuota implements Serializable {
     private int maxBorrow;     // 档位最多可借
     private int inUse;         // 当前在借（含逾期未还）
     private int available;     // 剩余可借 = maxBorrow - inUse（不小于0）
+    private int status;        // 账号状态：1正常/0冻结(停借)/2注销
 
     public BorrowQuota(int readerId, int creditScore, int inUse) {
+        this(readerId, creditScore, inUse, 1);
+    }
+
+    public BorrowQuota(int readerId, int creditScore, int inUse, int status) {
         this.readerId = readerId;
         this.creditScore = creditScore;
         this.inUse = inUse;
+        this.status = status;
         this.levelName = BorrowRule.levelName(creditScore);
         this.maxBorrow = BorrowRule.maxBorrow(creditScore);
         this.available = Math.max(maxBorrow - inUse, 0);
@@ -47,5 +53,9 @@ public class BorrowQuota implements Serializable {
 
     public int getAvailable() {
         return available;
+    }
+
+    public int getStatus() {
+        return status;
     }
 }

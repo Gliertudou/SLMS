@@ -30,8 +30,8 @@ public final class BorrowRule {
     /** 信用分低于该值时自动冻结账号（停借） */
     public static final int FREEZE_THRESHOLD = 60;
 
-    /** 信用分达到该值（优秀档）时自动解冻账号 */
-    public static final int EXCELLENT_LEVEL = 90;
+    /** 信用分达到该值时自动解冻账号（与冻结阈值对称，消除"冻结后无法借书加分解冻"的死锁） */
+    public static final int UNFREEZE_THRESHOLD = 60;
 
     private BorrowRule() {
     }

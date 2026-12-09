@@ -530,8 +530,8 @@ public class BorrowDaoImpl implements BorrowDao {
                         ps.setInt(1, readerId);
                         ps.executeUpdate();
                     }
-                } else if (creditAfter >= BorrowRule.EXCELLENT_LEVEL && status == 0) {
-                    // 达到优秀档，自动解冻
+                } else if (creditAfter >= BorrowRule.UNFREEZE_THRESHOLD && status == 0) {
+                    // 信用分回到解冻门槛，自动解冻
                     try (PreparedStatement ps = conn.prepareStatement(
                             "UPDATE reader SET status = 1 WHERE reader_id = ? AND status = 0")) {
                         ps.setInt(1, readerId);

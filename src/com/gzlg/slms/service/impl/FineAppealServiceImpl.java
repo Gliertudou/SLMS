@@ -1,8 +1,11 @@
 package com.gzlg.slms.service.impl;
 
+import com.gzlg.slms.common.BorrowRule;
 import com.gzlg.slms.common.Result;
+import com.gzlg.slms.dao.BorrowDao;
 import com.gzlg.slms.dao.FineAppealDao;
 import com.gzlg.slms.dao.FineDao;
+import com.gzlg.slms.dao.impl.BorrowDaoImpl;
 import com.gzlg.slms.dao.impl.FineAppealDaoImpl;
 import com.gzlg.slms.dao.impl.FineDaoImpl;
 import com.gzlg.slms.entity.Fine;
@@ -19,6 +22,7 @@ public class FineAppealServiceImpl implements FineAppealService {
 
     private final FineAppealDao appealDao = new FineAppealDaoImpl();
     private final FineDao fineDao = new FineDaoImpl();
+    private final BorrowDao borrowDao = new BorrowDaoImpl();
 
     @Override
     public Result submit(int readerId, int fineId, String reason) {
@@ -94,12 +98,15 @@ public class FineAppealServiceImpl implements FineAppealService {
 
         int status = approve ? FineAppeal.STATUS_APPROVED : FineAppeal.STATUS_REJECTED;
 
-        // 通过时免除对应罚金
+        // 通过时免除对应罚金，并回补该罚金扣掉的信用分
         if (approve) {
             int exempted = fineDao.markExempted(appeal.getFineId());
             if (exempted <= 0) {
                 return Result.fail("免除罚金失败：罚金状态已变更，请刷新后重试");
             }
+            // 回补罚金扣分（含解冻联动），失败不影响申诉处理结果
+            borrowDao.applyCreditChange(appeal.getReaderId(), BorrowRule.FINE_CREDIT_PENALTY,
+                    "申诉通过回补：罚金 #" + appeal.getFineId() + " 已免除");
         }
 
         if (appealDao.handle(appealId, status, note.trim()) <= 0) {

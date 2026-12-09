@@ -241,7 +241,7 @@ public class BorrowServiceImpl implements BorrowService {
             return null;
         }
         return new BorrowQuota(readerId, reader.getCreditScore(),
-                borrowDao.countActiveByReader(readerId));
+                borrowDao.countActiveByReader(readerId), reader.getStatus());
     }
 
     @Override

@@ -24,6 +24,15 @@ public final class BorrowRule {
     /** 借阅奖励信用分每日累计上限 */
     public static final int DAILY_CREDIT_REWARD_MAX = 20;
 
+    /** 每产生一笔罚金扣除的信用分 */
+    public static final int FINE_CREDIT_PENALTY = 5;
+
+    /** 信用分低于该值时自动冻结账号（停借） */
+    public static final int FREEZE_THRESHOLD = 60;
+
+    /** 信用分达到该值（优秀档）时自动解冻账号 */
+    public static final int EXCELLENT_LEVEL = 90;
+
     private BorrowRule() {
     }
 

@@ -100,4 +100,17 @@ public interface BorrowDao {
      * @return 实际增加的信用分（0 表示当日已达上限，未加分）
      */
     int addBorrowCreditReward(int readerId, int bookId);
+
+    /**
+     * 统一信用分变动：credit_score 增减 + 写信用流水 + 自动联动冻结/解冻。
+     * <p>规则：变动后信用分 &lt; {@link BorrowRule#FREEZE_THRESHOLD}（60）时自动冻结（status 1→0）；
+     * 变动后信用分 &gt;= {@link BorrowRule#EXCELLENT_LEVEL}（90）且当前为冻结态时自动解冻（status 0→1）。
+     * 已注销(status=2)的账号不做状态联动。全部操作在同一事务内，失败整体回滚。</p>
+     *
+     * @param readerId 读者ID
+     * @param change   信用分变动值（正数为加分，负数为扣分）
+     * @param reason   变动原因（写入 credit_log.reason）
+     * @return true 表示成功；false 表示读者不存在或操作失败
+     */
+    boolean applyCreditChange(int readerId, int change, String reason);
 }

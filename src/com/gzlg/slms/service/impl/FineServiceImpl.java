@@ -1,7 +1,10 @@
 package com.gzlg.slms.service.impl;
 
+import com.gzlg.slms.common.BorrowRule;
 import com.gzlg.slms.common.Result;
+import com.gzlg.slms.dao.BorrowDao;
 import com.gzlg.slms.dao.FineDao;
+import com.gzlg.slms.dao.impl.BorrowDaoImpl;
 import com.gzlg.slms.dao.impl.FineDaoImpl;
 import com.gzlg.slms.entity.Fine;
 import com.gzlg.slms.service.FineService;
@@ -15,6 +18,7 @@ import java.util.List;
 public class FineServiceImpl implements FineService {
 
     private final FineDao fineDao = new FineDaoImpl();
+    private final BorrowDao borrowDao = new BorrowDaoImpl();
 
     @Override
     public List<Fine> myFines(int readerId) {
@@ -76,6 +80,9 @@ public class FineServiceImpl implements FineService {
         if (fineDao.insert(fine) <= 0) {
             return Result.fail("登记失败，请稍后重试");
         }
+        // 每笔罚金扣 5 分信用分（含冻结联动），失败不影响罚金登记结果
+        borrowDao.applyCreditChange(fine.getReaderId(), -BorrowRule.FINE_CREDIT_PENALTY,
+                "罚金扣分：手工登记");
         return Result.ok();
     }
 

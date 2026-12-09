@@ -7,9 +7,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>读者管理 - 广州理工学院图书馆借阅管理系统</title>
-    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.6">
-    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.6"></script>
-    <script src="${pageContext.request.contextPath}/js/confirm.js?v=3.6"></script>
+    <link rel="stylesheet" href="${pageContext.request.contextPath}/css/app.css?v=3.7">
+    <script src="${pageContext.request.contextPath}/js/theme.js?v=3.7"></script>
+    <script src="${pageContext.request.contextPath}/js/confirm.js?v=3.7"></script>
 </head>
 <body>
 <%@ include file="/common/admin-nav.jsp" %>

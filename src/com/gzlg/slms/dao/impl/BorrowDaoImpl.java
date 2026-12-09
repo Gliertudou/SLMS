@@ -417,6 +417,8 @@ public class BorrowDaoImpl implements BorrowDao {
                     ps.setString(4, fineReason);
                     ps.executeUpdate();
                 }
+                // 6. 罚金生成扣信用分：每笔罚金扣 5 分（含冻结联动）
+                deductFineCredit(conn, record.getReaderId(), record.getBorrowId());
             }
 
             conn.commit();
@@ -449,56 +451,108 @@ public class BorrowDaoImpl implements BorrowDao {
 
     @Override
     public int addBorrowCreditReward(int readerId, int bookId) {
+        // 1. 统计读者当日已获借阅信用奖励（reason 以「借阅奖励」标记，按自然日）
+        int todayReward = 0;
+        String countSql = "SELECT COALESCE(SUM(change_value), 0) FROM credit_log "
+                + "WHERE reader_id = ? AND change_value > 0 AND reason LIKE '借阅奖励%' "
+                + "AND create_time >= CURDATE()";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(countSql)) {
+            ps.setInt(1, readerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    todayReward = rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+            return 0;
+        }
+
+        // 2. 已达每日上限，不加分
+        if (todayReward >= BorrowRule.DAILY_CREDIT_REWARD_MAX) {
+            return 0;
+        }
+
+        // 3. 复用统一信用分变动（含冻结/解冻联动），失败不影响借书结果
+        boolean ok = applyCreditChange(readerId, BorrowRule.BORROW_CREDIT_REWARD,
+                "借阅奖励：图书 #" + bookId);
+        return ok ? BorrowRule.BORROW_CREDIT_REWARD : 0;
+    }
+
+    @Override
+    public boolean applyCreditChange(int readerId, int change, String reason) {
+        if (change == 0) {
+            return true; // 无变动，直接成功
+        }
         Connection conn = null;
         try {
             conn = DBUtil.getConnection();
             conn.setAutoCommit(false);
 
-            // 1. 统计读者当日已获借阅信用奖励（reason 以「借阅奖励」标记，按自然日）
-            int todayReward = 0;
-            String countSql = "SELECT COALESCE(SUM(change_value), 0) FROM credit_log "
-                    + "WHERE reader_id = ? AND change_value > 0 AND reason LIKE '借阅奖励%' "
-                    + "AND create_time >= CURDATE()";
-            try (PreparedStatement ps = conn.prepareStatement(countSql)) {
-                ps.setInt(1, readerId);
-                try (ResultSet rs = ps.executeQuery()) {
-                    if (rs.next()) {
-                        todayReward = rs.getInt(1);
-                    }
-                }
-            }
-
-            // 2. 已达每日上限，不加分
-            if (todayReward >= BorrowRule.DAILY_CREDIT_REWARD_MAX) {
-                conn.rollback();
-                return 0;
-            }
-
-            // 3. credit_score +1
-            String updateScoreSql = "UPDATE reader SET credit_score = credit_score + 1 WHERE reader_id = ?";
+            // 1. 更新信用分（条件带 status != 2，避免给已注销账号加减分）
+            String updateScoreSql = "UPDATE reader SET credit_score = credit_score + ? "
+                    + "WHERE reader_id = ? AND status != 2";
             int updated;
             try (PreparedStatement ps = conn.prepareStatement(updateScoreSql)) {
-                ps.setInt(1, readerId);
+                ps.setInt(1, change);
+                ps.setInt(2, readerId);
                 updated = ps.executeUpdate();
             }
             if (updated == 0) {
                 conn.rollback();
-                return 0;
+                return false;
             }
 
-            // 4. 写信用流水（reason 标记为「借阅奖励」，credit_after 取最新值）
+            // 2. 读取最新信用分与状态，判断冻结/解冻联动
+            int creditAfter = 0;
+            int status = 0;
+            String selectSql = "SELECT credit_score, status FROM reader WHERE reader_id = ?";
+            try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
+                ps.setInt(1, readerId);
+                try (ResultSet rs = ps.executeQuery()) {
+                    if (rs.next()) {
+                        creditAfter = rs.getInt("credit_score");
+                        status = rs.getInt("status");
+                    } else {
+                        conn.rollback();
+                        return false;
+                    }
+                }
+            }
+
+            // 3. 冻结/解冻联动（仅对未注销 status != 2 的账号生效）
+            if (status != 2) {
+                if (creditAfter < BorrowRule.FREEZE_THRESHOLD && status == 1) {
+                    // 信用分过低，自动冻结
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE reader SET status = 0 WHERE reader_id = ? AND status = 1")) {
+                        ps.setInt(1, readerId);
+                        ps.executeUpdate();
+                    }
+                } else if (creditAfter >= BorrowRule.EXCELLENT_LEVEL && status == 0) {
+                    // 达到优秀档，自动解冻
+                    try (PreparedStatement ps = conn.prepareStatement(
+                            "UPDATE reader SET status = 1 WHERE reader_id = ? AND status = 0")) {
+                        ps.setInt(1, readerId);
+                        ps.executeUpdate();
+                    }
+                }
+            }
+
+            // 4. 写信用流水
             String insertLogSql = "INSERT INTO credit_log(reader_id, change_value, credit_after, reason, create_time) "
-                    + "VALUES(?, ?, (SELECT credit_score FROM reader WHERE reader_id = ?), ?, NOW())";
+                    + "VALUES(?, ?, ?, ?, NOW())";
             try (PreparedStatement ps = conn.prepareStatement(insertLogSql)) {
                 ps.setInt(1, readerId);
-                ps.setInt(2, BorrowRule.BORROW_CREDIT_REWARD);
-                ps.setInt(3, readerId);
-                ps.setString(4, "借阅奖励：图书 #" + bookId);
+                ps.setInt(2, change);
+                ps.setInt(3, creditAfter);
+                ps.setString(4, reason);
                 ps.executeUpdate();
             }
 
             conn.commit();
-            return BorrowRule.BORROW_CREDIT_REWARD;
+            return true;
         } catch (SQLException e) {
             e.printStackTrace();
             if (conn != null) {
@@ -508,7 +562,7 @@ public class BorrowDaoImpl implements BorrowDao {
                     // 回滚失败无补救手段，忽略
                 }
             }
-            return 0;
+            return false;
         } finally {
             if (conn != null) {
                 try {
@@ -522,6 +576,54 @@ public class BorrowDaoImpl implements BorrowDao {
                     // 关闭失败忽略
                 }
             }
+        }
+    }
+
+    /**
+     * 罚金生成时扣信用分（在还书事务连接内执行，保证与还书/罚金写入同生共死）。
+     * 每笔罚金扣 {@link BorrowRule#FINE_CREDIT_PENALTY} 分，并联动冻结（低于阈值）。
+     */
+    private void deductFineCredit(Connection conn, int readerId, int borrowId) throws SQLException {
+        // 1. 扣信用分
+        try (PreparedStatement ps = conn.prepareStatement(
+                "UPDATE reader SET credit_score = credit_score - ? WHERE reader_id = ? AND status != 2")) {
+            ps.setInt(1, BorrowRule.FINE_CREDIT_PENALTY);
+            ps.setInt(2, readerId);
+            ps.executeUpdate();
+        }
+
+        // 2. 读取最新信用分与状态
+        int creditAfter = 0;
+        int status = 0;
+        String selectSql = "SELECT credit_score, status FROM reader WHERE reader_id = ?";
+        try (PreparedStatement ps = conn.prepareStatement(selectSql)) {
+            ps.setInt(1, readerId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    creditAfter = rs.getInt("credit_score");
+                    status = rs.getInt("status");
+                }
+            }
+        }
+
+        // 3. 信用分过低自动冻结
+        if (creditAfter < BorrowRule.FREEZE_THRESHOLD && status == 1) {
+            try (PreparedStatement ps = conn.prepareStatement(
+                    "UPDATE reader SET status = 0 WHERE reader_id = ? AND status = 1")) {
+                ps.setInt(1, readerId);
+                ps.executeUpdate();
+            }
+        }
+
+        // 4. 写信用流水
+        String insertLogSql = "INSERT INTO credit_log(reader_id, change_value, credit_after, reason, create_time) "
+                + "VALUES(?, ?, ?, ?, NOW())";
+        try (PreparedStatement ps = conn.prepareStatement(insertLogSql)) {
+            ps.setInt(1, readerId);
+            ps.setInt(2, -BorrowRule.FINE_CREDIT_PENALTY);
+            ps.setInt(3, creditAfter);
+            ps.setString(4, "罚金扣分：借阅记录 #" + borrowId);
+            ps.executeUpdate();
         }
     }
 

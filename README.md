@@ -74,21 +74,12 @@
 | `review` | 图书评论 | 评分 1-5 星 + 评论内容，一人一书一条 |
 | `notice` | 图书管理公告 | 发布时间、置顶标志；首页展示，支持详情页 |
 
-**增量脚本**（已合并进主脚本，旧环境可单独执行）：
-
-| 脚本 | 说明 |
-|---|---|
-| `sql/updates/001_add_reader_college.sql` | `reader` 表新增 `college` 列 |
-| `sql/updates/002_add_review.sql` | 新增 `review` 评论表 |
-| `sql/updates/003_add_notice.sql` | 新增 `notice` 公告表 + 6 条种子数据 |
-
 ## 四、项目结构
 
 ```text
 SLMS/
 ├── db/SLMS.sql                       # 建库建表 + 丰富测试数据（80 本图书、20 读者、60 借阅、完整测试账户）
 ├── db/测试账户说明.md                  # 完整测试账户清单与场景速查
-├── sql/updates/                      # 增量迁移脚本
 ├── src/com/gzlg/slms/
 │   ├── entity/                       # 实体 JavaBean（Book / Reader / Fine / Review / Notice ...）
 │   ├── dao/ + dao/impl/              # 数据访问层（JDBC + PreparedStatement）

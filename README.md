@@ -38,7 +38,7 @@
 | 端 | 功能 |
 |---|---|
 | **读者端** | 注册 / **图形验证码登录** / 退出；首页借阅概览；图书检索与详情；借书、还书、续借；预约排队与取消；罚金查询与扫码缴纳、**罚金申诉**；信用分流水；星级评分与评论区；个人主页（修改姓名 / 邮箱 / 密码 / 学院） |
-| **后台** | 管理员登录 / 退出；数据概览；读者管理；图书管理；借还柜台；预约队列；罚金管理；**申诉管理**；统计报表（表格 + 柱状图）；操作日志；管理员账号管理（仅超管） |
+| **后台** | 管理员登录 / 退出；数据概览；读者管理；图书管理；借还柜台；预约队列；罚金管理；**申诉管理**；统计报表（表格 + 柱状图）；操作日志；**修改日志（触发器审计，字段级前后对比）**；管理员账号管理（仅超管） |
 | **公共** | 产品落地页（文字探照灯效果 + **图书管理规则公告板**）；暗黑霓虹主题 + **亮色主题一键切换（橙红主色）**；响应式侧边栏（移动端底部 Dock）；操作日志审计；Session 30 分钟超时；**公告详情页（/notice?id=）** |
 
 ## 二、技术栈
@@ -56,7 +56,7 @@
 
 ## 三、数据库设计
 
-共 **11 张表**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）。
+共 **11 张业务基表 + 1 张审计表 `db_change_log`**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）；触发器审计脚本见 [`db/audit_trigger.sql`](db/audit_trigger.sql)（11 张基表 × INSERT / UPDATE / DELETE 共 33 个 AFTER 触发器，写入整行前后 JSON 与操作者）。
 
 > 种子数据规模：管理员 5、读者 20、图书 80、借阅记录 60（17 在借 / 8 逾期 / 35 已还）、预约 10、罚金 14、罚金申诉 8、信用流水 23、操作日志 25、评论 180、公告 6。借阅记录与图书库存严格对账，CHECK 约束全部满足。
 
@@ -73,6 +73,7 @@
 | `operation_log` | 操作日志 | 后台写操作审计 |
 | `review` | 图书评论 | 评分 1-5 星 + 评论内容，一人一书一条 |
 | `notice` | 图书管理公告 | 发布时间、置顶标志；首页展示，支持详情页 |
+| `db_change_log` | 数据库修改审计 | 触发器写入：`table_name`、`operation`、`row_pk`、`old_data` / `new_data`（JSON）、`actor`、`actor_side`、`change_time(3)` |
 
 ## 四、项目结构
 
@@ -223,6 +224,7 @@ SLMS/
 | `/admin/appealManage` | AppealManageServlet | `admin/appealManage.jsp` | 罚金申诉处理（通过免除 / 驳回） |
 | `/admin/statistics` | StatisticsServlet | `admin/statistics.jsp` / `statisticsChart.jsp` | 统计报表与柱状图 |
 | `/admin/operationLog` | OperationLogServlet | `admin/operationLog.jsp` | 操作日志分页查询 |
+| `/admin/changeLog` | ChangeLogServlet | `admin/changeLog.jsp` | 修改日志（db_change_log）：按表 / 操作类型 / 来源端 / 操作者筛选，字段级前后对比 |
 | `/admin/adminManage` | AdminManageServlet | `admin/adminManage.jsp` | 管理员账号管理（仅超管） |
 
 > `/reader/*` 由 `LoginFilter` 保护，`/admin/*` 由 `AdminFilter` 保护；写操作统一 POST + 重定向（PRG），配合 Session 一次性提示避免刷新重复提交。

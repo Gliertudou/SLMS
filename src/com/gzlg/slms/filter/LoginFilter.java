@@ -1,5 +1,9 @@
 package com.gzlg.slms.filter;
 
+import com.gzlg.slms.entity.Admin;
+import com.gzlg.slms.entity.Reader;
+import com.gzlg.slms.util.AuditContext;
+
 import javax.servlet.Filter;
 import javax.servlet.FilterChain;
 import javax.servlet.FilterConfig;
@@ -51,7 +55,34 @@ public class LoginFilter implements Filter {
             }
         }
 
-        chain.doFilter(request, response);
+        // 已登录：把当前操作者绑定到审计上下文，供触发器日志记录
+        bindAuditActor(req);
+        try {
+            chain.doFilter(request, response);
+        } finally {
+            AuditContext.clear();
+        }
+    }
+
+    /**
+     * 绑定操作者身份：后台路径优先记 admin，其余记当前读者；放行到登录页的请求不设置。
+     * 身份写入 AuditContext，由 DBUtil 在新建连接时带入 MySQL 会话变量。
+     */
+    private void bindAuditActor(HttpServletRequest req) {
+        HttpSession session = req.getSession(false);
+        if (session == null) {
+            return;
+        }
+        Object admin = session.getAttribute("admin");
+        Object reader = session.getAttribute("reader");
+        boolean adminPath = req.getRequestURI().contains("/admin/");
+        if (adminPath && admin instanceof Admin) {
+            AuditContext.set("admin:" + ((Admin) admin).getUsername(), "admin");
+        } else if (reader instanceof Reader) {
+            AuditContext.set("reader:" + ((Reader) reader).getCardNo(), "reader");
+        } else if (admin instanceof Admin) {
+            AuditContext.set("admin:" + ((Admin) admin).getUsername(), "admin");
+        }
     }
 
     @Override

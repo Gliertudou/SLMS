@@ -2,6 +2,7 @@ package com.gzlg.slms.util;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -31,10 +32,36 @@ public class DBUtil {
     }
 
     /**
-     * 获取数据库连接
+     * 获取数据库连接（附带审计身份）
+     * 每次新建连接后，把当前请求的操作者写入 MySQL 会话变量，
+     * 触发器据此在 db_change_log 中记录 actor / actor_side。
      */
     public static Connection getConnection() throws SQLException {
-        return DriverManager.getConnection(URL, USER, PASSWORD);
+        Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+        setAuditActor(conn);
+        return conn;
+    }
+
+    /**
+     * 把线程上下文中的操作者写入当前连接的 MySQL 会话变量。
+     * @app_actor 形如 reader:R10001 / admin:admin，@app_side 为 reader / admin。
+     */
+    private static void setAuditActor(Connection conn) {
+        String actor = AuditContext.getActor();
+        if (actor == null) {
+            return;
+        }
+        String side = AuditContext.getSide() == null ? "system" : AuditContext.getSide();
+        try (PreparedStatement ps1 = conn.prepareStatement("SET @app_actor = ?");
+             PreparedStatement ps2 = conn.prepareStatement("SET @app_side = ?")) {
+            ps1.setString(1, actor);
+            ps1.execute();
+            ps2.setString(1, side);
+            ps2.execute();
+        } catch (SQLException e) {
+            // 审计变量设置失败不影响主业务，触发器会回落为 system
+            e.printStackTrace();
+        }
     }
 
     /**

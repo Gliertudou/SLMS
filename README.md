@@ -56,7 +56,7 @@
 
 ## 三、数据库设计
 
-共 **11 张业务基表 + 1 张审计表 `db_change_log`**，建库脚本见 [`db/SLMS.sql`](db/SLMS.sql)（含建表 + 丰富测试数据，可直接重建）；触发器审计脚本见 [`db/audit_trigger.sql`](db/audit_trigger.sql)（11 张基表 × INSERT / UPDATE / DELETE 共 33 个 AFTER 触发器，写入整行前后 JSON 与操作者）。
+共 **11 张业务基表 + 1 张审计表 `db_change_log`**，全局 E-R 图见 [`ER图.png`](ER图.png)。[`db/SLMS.sql`](db/SLMS.sql) 为全量初始化脚本：执行一次即可重建数据库、表结构与种子数据，并同时创建 33 个审计触发器、5 个视图、4 个存储函数与 3 个存储过程（无需再执行其他 SQL 脚本）。
 
 > 种子数据规模：管理员 5、读者 20、图书 80、借阅记录 60（17 在借 / 8 逾期 / 35 已还）、预约 10、罚金 14、罚金申诉 8、信用流水 23、操作日志 25、评论 180、公告 6。借阅记录与图书库存严格对账，CHECK 约束全部满足。
 
@@ -75,11 +75,27 @@
 | `notice` | 图书管理公告 | 发布时间、置顶标志；首页展示，支持详情页 |
 | `db_change_log` | 数据库修改审计 | 触发器写入：`table_name`、`operation`、`row_pk`、`old_data` / `new_data`（JSON）、`actor`、`actor_side`、`change_time(3)` |
 
+### 数据库对象（均包含在 `db/SLMS.sql` 中）
+
+| 类型 | 名称 | 说明 |
+|---|---|---|
+| 视图（5 个） | `v_reader_quota` | 读者信用档位、可借上限、已借册数、剩余额度与未缴罚金数 |
+| 视图 | `v_book_stock` | 图书库存核对（总册数 = 已借出数 + 可借数 + 已通知预约保留本数） |
+| 视图 | `v_overdue_borrow` | 当前逾期未还记录与预计阶梯罚金 |
+| 视图 | `v_borrow_detail` | 借阅记录中文状态与逾期天数 |
+| 视图 | `v_borrow_rank` | 图书借阅次数、平均评分与评论数汇总 |
+| 存储函数（4 个） | `fn_borrow_quota`、`fn_credit_level`、`fn_overdue_days`、`fn_fine_amount` | 信用档位可借上限（5/4/3/0）、信用档位名称、自然日逾期天数、阶梯逾期罚金 |
+| 存储过程（3 个） | `sp_register_reader`、`sp_borrow_book`、`sp_return_book` | 注册校验与插入；借书五步校验 + 条件扣库存 + 借阅记录 + 信用奖励；还书逾期罚金 + 库存回补/预约保留 + 信用扣分，均带事务与异常回滚 |
+| 触发器（33 个） | `trg_<表名>_ai` / `_au` / `_ad` | 11 张业务基表 × INSERT/UPDATE/DELETE，整行前后值以 JSON 写入 `db_change_log`，记录 `actor`、`actor_side` 与毫秒级时间；操作者由连接会话变量 `@app_actor` / `@app_side` 注入 |
+
+> 触发器 `actor` 为 `system` 表示未经应用连接注入（如直接执行 SQL 脚本或用 Navicat 修改）；后台“修改日志”页读取 `db_change_log` 并展示字段级前后对比。
+
 ## 四、项目结构
 
 ```text
 SLMS/
-├── db/SLMS.sql                       # 建库建表 + 丰富测试数据（80 本图书、20 读者、60 借阅、完整测试账户）
+├── ER图.png                          # 数据库全局 E-R 图
+├── db/SLMS.sql                       # 全量初始化：12 张表 + 种子数据 + 33 个触发器 + 5 个视图 + 4 个存储函数 + 3 个存储过程
 ├── db/测试账户说明.md                  # 完整测试账户清单与场景速查
 ├── src/com/gzlg/slms/
 │   ├── entity/                       # 实体 JavaBean（Book / Reader / Fine / Review / Notice ...）
@@ -111,7 +127,7 @@ SLMS/
 
 | 步骤 | 操作 |
 |---|---|
-| 1. 建库 | 执行 `db/SLMS.sql`（数据库 `SLMS`，默认账号 `root / 807129`，可在 `DBUtil` 修改） |
+| 1. 建库 | 执行 `db/SLMS.sql`（一次性重建 `SLMS` 库、12 张表、种子数据、33 个触发器、5 个视图、4 个存储函数与 3 个存储过程；默认账号 `root / 807129`，可在 `DBUtil` 修改） |
 | 2. 依赖 | `web/WEB-INF/lib/` 已包含 `mysql-connector-j-8.0.33.jar`、`jstl-1.2.jar` |
 | 3. 配置 | IDEA 中配置 Tomcat 9.0，Deployment 指向本项目 Artifact |
 | 4. 启动 | 启动 Tomcat，访问 `http://localhost:8080/SLMS_war_exploded/` |
@@ -299,10 +315,14 @@ SELECT b.book_id, b.total_copies, b.borrowed_count, b.available_count,
 FROM book b ORDER BY b.book_id;
 ```
 
+> 也可直接查询库存核对视图：`SELECT * FROM v_book_stock WHERE stock_check = '不一致';`，正常情况下应返回 0 行。
+
 ## 十二、已知事项
 
 - 内置测试账户 `test / test123` 为内存对象（`readerId = 0`），适合界面浏览；借阅、还书、预约、评论等需要真实记录的功能请使用数据库账号。
 - `DBUtil` 中数据库账号密码为明文，实际部署时建议抽离为本地配置。
 - 罚金缴纳为模拟流程，不接真实支付，缴纳后不自动恢复停借状态。
-- 信用分加分已实现（借阅成功每册 +1，每日上限 20）；扣分仍仅体现在种子数据与信用日志中，逾期/违章还书流程当前不做自动扣分。
+- 信用分变动已全部落库：成功借阅每册 +1（每日上限 20 分）；每产生一笔罚金扣 5 分（含逾期还书、遗失赔偿、手工登记），信用分低于 60 自动冻结、恢复至 60 及以上自动解冻；罚金申诉通过（罚金免除）时回补 5 分，均写入 `credit_log`。
 - 种子数据中「等待中(status=1)」的预约仅表示排队等待，不占用复本；仅「已通知(status=2)」的预约对应一个已保留复本（体现为 `available_count` 相应减少）。
+- `db_change_log` 由 33 个触发器持续累计写入，长期运行后建议按 `change_time` 归档或清理；直接执行 SQL 或使用 Navicat 等工具修改数据时，操作者记为 `system`。
+- 视图 `v_reader_quota`、`v_overdue_borrow` 等依赖 `CURDATE()` 计算逾期天数与罚金，结果随查询日期变化；历史统计应以 `borrow_record`、`fine` 中的落库时间为准。

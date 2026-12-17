@@ -1,10 +1,14 @@
 -- ============================================================
 -- 数据库：SLMS  字符集 utf8mb4
 -- 登录：root / 807129
--- 说明：广州理工学院图书馆借阅管理系统建库建表 + 测试数据
+-- 说明：SLMS 全量初始化脚本（一键重建）：
+--       11 张业务基表 + 1 张审计表 db_change_log + 种子数据
+--       + 33 个审计触发器 + 5 个视图 + 4 个存储函数 + 3 个存储过程
+-- 执行：mysql -uroot -p < db/SLMS.sql   （可重复执行，自动重建 SLMS 库）
 -- ============================================================
+SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS SLMS;
-CREATE DATABASE SLMS DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+CREATE DATABASE SLMS DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
 USE SLMS;
 
 -- 1. 读者表
@@ -350,8 +354,8 @@ INSERT INTO borrow_record (borrow_id, reader_id, book_id, borrow_date, due_date,
 UPDATE book SET borrowed_count = 2, available_count = 0 WHERE book_id = 3;
 -- 书6：记录9(逾期) = 1 在借
 UPDATE book SET borrowed_count = 1, available_count = 1 WHERE book_id = 6;
--- 书8：记录11(在借) = 1 在借，另一复本可借（预约不占用库存）
-UPDATE book SET borrowed_count = 1, available_count = 1 WHERE book_id = 8;
+-- 书8：记录11(在借) = 1 在借；另一复本为已通知预约 #4 保留，故 available_count = 0
+UPDATE book SET borrowed_count = 1, available_count = 0 WHERE book_id = 8;
 -- 书9：记录12(在借) = 1 在借
 UPDATE book SET borrowed_count = 1, available_count = 2 WHERE book_id = 9;
 -- 书10：记录13(逾期) = 1 在借
@@ -719,7 +723,7 @@ INSERT INTO notice (notice_id, title, category, summary, content, publish_time) 
  '2026-05-19 15:50:00');
 
 -- ============================================================
--- 附：数据库修改审计触发器（与 db/audit_trigger.sql 同步）
+-- 附：数据库修改审计（审计表 db_change_log + 33 个触发器）
 -- 建表与种子数据之后再建触发器，因此种子数据本身不产生审计记录
 -- ============================================================
 
@@ -1002,3 +1006,461 @@ VALUES ('notice', 'DELETE', CAST(OLD.notice_id AS CHAR),
         JSON_OBJECT('notice_id', OLD.notice_id, 'title', OLD.title, 'category', OLD.category, 'summary', OLD.summary, 'content', OLD.content, 'publish_time', OLD.publish_time),
         NULL,
         IFNULL(@app_actor, 'system'), IFNULL(@app_side, 'system'));
+
+-- ============================================================
+-- 附：视图（5 个）/ 存储函数（4 个）/ 存储过程（3 个）
+-- ============================================================
+
+-- ============================================================
+-- 一、存储函数（3 个）
+-- ============================================================
+
+DROP FUNCTION IF EXISTS fn_borrow_quota;
+DROP FUNCTION IF EXISTS fn_overdue_days;
+DROP FUNCTION IF EXISTS fn_fine_amount;
+DROP FUNCTION IF EXISTS fn_credit_level;
+DROP VIEW IF EXISTS v_reader_quota;
+DROP VIEW IF EXISTS v_book_stock;
+DROP VIEW IF EXISTS v_overdue_borrow;
+DROP VIEW IF EXISTS v_borrow_detail;
+DROP VIEW IF EXISTS v_borrow_rank;
+
+DELIMITER $$
+
+-- 1.1 信用分 -> 最大可借册数（>=90:5, 80-89:4, 60-79:3, <60:0）
+CREATE FUNCTION fn_borrow_quota(p_credit INT)
+RETURNS INT
+DETERMINISTIC
+BEGIN
+    RETURN CASE
+        WHEN p_credit >= 90 THEN 5
+        WHEN p_credit >= 80 THEN 4
+        WHEN p_credit >= 60 THEN 3
+        ELSE 0
+    END;
+END$$
+
+-- 1.2 信用分 -> 信用档位名称
+CREATE FUNCTION fn_credit_level(p_credit INT)
+RETURNS VARCHAR(10)
+DETERMINISTIC
+BEGIN
+    RETURN CASE
+        WHEN p_credit >= 90 THEN '优秀'
+        WHEN p_credit >= 80 THEN '良好'
+        WHEN p_credit >= 60 THEN '一般'
+        ELSE '受限'
+    END;
+END$$
+
+-- 1.3 逾期天数：按自然日相减；p_actual 为 NULL 表示尚未归还，取当前日期
+CREATE FUNCTION fn_overdue_days(p_due DATETIME, p_actual DATETIME)
+RETURNS INT
+READS SQL DATA
+BEGIN
+    DECLARE v_actual DATE;
+    IF p_due IS NULL THEN
+        RETURN 0;
+    END IF;
+    SET v_actual = COALESCE(DATE(p_actual), CURDATE());
+    RETURN GREATEST(DATEDIFF(v_actual, DATE(p_due)), 0);
+END$$
+
+-- 1.4 阶梯逾期罚金：1-7 天 0.20 元/天，8-14 天 0.50 元/天，15 天及以上 1.00 元/天
+CREATE FUNCTION fn_fine_amount(p_days INT)
+RETURNS DECIMAL(10,2)
+DETERMINISTIC
+BEGIN
+    IF p_days IS NULL OR p_days <= 0 THEN
+        RETURN 0.00;
+    END IF;
+    RETURN ROUND(
+        0.20 * LEAST(p_days, 7)
+      + 0.50 * GREATEST(LEAST(p_days, 14) - 7, 0)
+      + 1.00 * GREATEST(p_days - 14, 0), 2);
+END$$
+
+-- ============================================================
+-- 二、存储过程（3 个）
+-- ============================================================
+
+DROP PROCEDURE IF EXISTS sp_register_reader;
+DROP PROCEDURE IF EXISTS sp_borrow_book;
+DROP PROCEDURE IF EXISTS sp_return_book;
+
+-- 2.1 读者注册：卡号/手机号唯一校验 + 默认信用分 100、状态正常
+CREATE PROCEDURE sp_register_reader(
+    IN  p_card_no VARCHAR(20),
+    IN  p_phone VARCHAR(11),
+    IN  p_password VARCHAR(64),
+    IN  p_name VARCHAR(50),
+    IN  p_college VARCHAR(50),
+    OUT p_reader_id INT,
+    OUT p_msg VARCHAR(100)
+)
+sp_reg: BEGIN
+    DECLARE v_cnt INT DEFAULT 0;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_reader_id = 0;
+        SET p_msg = '注册失败：数据库异常';
+    END;
+
+    SET p_reader_id = 0;
+    IF p_name IS NULL OR TRIM(p_name) = '' THEN
+        SET p_msg = '注册失败：姓名不能为空';
+        LEAVE sp_reg;
+    END IF;
+    IF p_card_no IS NULL OR p_card_no = '' OR p_phone IS NULL OR p_phone = '' THEN
+        SET p_msg = '注册失败：卡号与手机号不能为空';
+        LEAVE sp_reg;
+    END IF;
+
+    SELECT COUNT(*) INTO v_cnt FROM reader WHERE card_no = p_card_no;
+    IF v_cnt > 0 THEN
+        SET p_msg = CONCAT('注册失败：借阅卡号 ', p_card_no, ' 已存在');
+        LEAVE sp_reg;
+    END IF;
+
+    SELECT COUNT(*) INTO v_cnt FROM reader WHERE phone = p_phone;
+    IF v_cnt > 0 THEN
+        SET p_msg = CONCAT('注册失败：手机号 ', p_phone, ' 已被占用');
+        LEAVE sp_reg;
+    END IF;
+
+    INSERT INTO reader(card_no, phone, password, name, college, credit_score, status)
+    VALUES (p_card_no, p_phone, p_password, p_name, p_college, 100, 1);
+
+    SET p_reader_id = LAST_INSERT_ID();
+    SET p_msg = CONCAT('注册成功：读者 ', p_reader_id, '（', p_name, '），初始信用分 100');
+END$$
+
+-- 2.2 借书：校验 -> 条件扣库存 -> 插借阅记录 -> 信用奖励（每日上限 20）同一事务
+CREATE PROCEDURE sp_borrow_book(
+    IN  p_reader_id INT,
+    IN  p_book_id INT,
+    OUT p_borrow_id INT,
+    OUT p_msg VARCHAR(100)
+)
+sp_borrow: BEGIN
+    DECLARE v_credit INT DEFAULT 0;
+    DECLARE v_status TINYINT DEFAULT 0;
+    DECLARE v_isbn VARCHAR(20);
+    DECLARE v_title VARCHAR(200);
+    DECLARE v_book_status TINYINT DEFAULT 0;
+    DECLARE v_available INT DEFAULT 0;
+    DECLARE v_active INT DEFAULT 0;
+    DECLARE v_max INT DEFAULT 0;
+    DECLARE v_cnt INT DEFAULT 0;
+    DECLARE v_dup INT DEFAULT 0;
+    DECLARE v_today_reward INT DEFAULT 0;
+    DECLARE v_credit_after INT DEFAULT 0;
+    DECLARE v_now DATETIME;
+    DECLARE v_due DATETIME;
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_borrow_id = 0;
+        SET p_msg = '借阅失败：数据库异常，已回滚';
+    END;
+
+    SET p_borrow_id = 0;
+
+    START TRANSACTION;
+
+    -- 1. 读者校验
+    SELECT COUNT(*) INTO v_cnt FROM reader WHERE reader_id = p_reader_id;
+    IF v_cnt = 0 THEN
+        SET p_msg = '借阅失败：读者不存在';
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+    SELECT credit_score, status INTO v_credit, v_status FROM reader WHERE reader_id = p_reader_id;
+    IF v_status = 2 THEN
+        SET p_msg = '借阅失败：账号已注销，无法借阅';
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+    IF v_status = 0 THEN
+        SET p_msg = '借阅失败：账号处于停借状态，请联系管理员处理';
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+    IF v_credit < 60 THEN
+        SET p_msg = CONCAT('借阅失败：信用分 ', v_credit, ' 低于 60，暂停借阅');
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+
+    -- 2. 可用额度 = 信用档位上限 - 当前未还册数
+    SET v_max = fn_borrow_quota(v_credit);
+    SELECT COUNT(*) INTO v_active FROM borrow_record WHERE reader_id = p_reader_id AND status IN (1, 3);
+    IF v_active >= v_max THEN
+        SET p_msg = CONCAT('借阅失败：信用档位（', fn_credit_level(v_credit), '）最多可借 ', v_max,
+                           ' 本，当前已借 ', v_active, ' 本，请先归还');
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+
+    -- 3. 图书校验
+    SELECT COUNT(*) INTO v_cnt FROM book WHERE book_id = p_book_id;
+    IF v_cnt = 0 THEN
+        SET p_msg = '借阅失败：图书不存在';
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+    SELECT isbn, title, status, available_count INTO v_isbn, v_title, v_book_status, v_available
+      FROM book WHERE book_id = p_book_id;
+    IF v_book_status <> 1 THEN
+        SET p_msg = CONCAT('借阅失败：《', v_title, '》已下架，暂不可借阅');
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+    IF v_available <= 0 THEN
+        SET p_msg = CONCAT('借阅失败：《', v_title, '》当前可借数量为 0，可尝试预约');
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+
+    -- 4. 本人是否已借同一 ISBN 且未还
+    SELECT COUNT(*) INTO v_dup
+      FROM borrow_record br JOIN book b ON b.book_id = br.book_id
+     WHERE br.reader_id = p_reader_id AND b.isbn = v_isbn AND br.status IN (1, 3);
+    IF v_dup > 0 THEN
+        SET p_msg = CONCAT('借阅失败：您已借阅同一 ISBN（', v_isbn, '）且尚未归还');
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+
+    -- 5. 条件扣减库存（并发下由 available_count > 0 保证不会超借）
+    UPDATE book
+       SET borrowed_count = borrowed_count + 1,
+           available_count = available_count - 1
+     WHERE book_id = p_book_id AND status = 1 AND available_count > 0;
+    IF ROW_COUNT() = 0 THEN
+        SET p_msg = '借阅失败：可借复本已被借走，请刷新后重试';
+        ROLLBACK;
+        LEAVE sp_borrow;
+    END IF;
+
+    -- 6. 插入借阅记录（借期 30 天）
+    SET v_now = NOW();
+    SET v_due = DATE_ADD(v_now, INTERVAL 30 DAY);
+    INSERT INTO borrow_record(reader_id, book_id, borrow_date, due_date, renew_count, status)
+    VALUES (p_reader_id, p_book_id, v_now, v_due, 0, 1);
+    SET p_borrow_id = LAST_INSERT_ID();
+
+    -- 7. 借阅信用奖励：成功借阅每册 +1，每日累计上限 20 分
+    SELECT COALESCE(SUM(change_value), 0) INTO v_today_reward
+      FROM credit_log
+     WHERE reader_id = p_reader_id AND change_value > 0
+       AND reason LIKE '借阅奖励%' AND create_time >= CURDATE();
+    IF v_today_reward < 20 THEN
+        UPDATE reader SET credit_score = credit_score + 1
+         WHERE reader_id = p_reader_id AND status <> 2;
+        SELECT credit_score INTO v_credit_after FROM reader WHERE reader_id = p_reader_id;
+        INSERT INTO credit_log(reader_id, change_value, credit_after, reason, create_time)
+        VALUES (p_reader_id, 1, v_credit_after, CONCAT('借阅奖励：图书 #', p_book_id), NOW());
+    END IF;
+
+    COMMIT;
+    SET p_msg = CONCAT('借阅成功：《', v_title, '》，应还日期 ',
+                       DATE_FORMAT(v_due, '%Y-%m-%d'), '，借阅记录 #', p_borrow_id);
+END$$
+
+-- 2.3 还书：回补库存（有等待预约则转预约保留并通知队首）-> 逾期阶梯罚金 -> 扣信用分
+CREATE PROCEDURE sp_return_book(
+    IN  p_borrow_id INT,
+    IN  p_reader_id INT,
+    OUT p_overdue_days INT,
+    OUT p_fine DECIMAL(10,2),
+    OUT p_msg VARCHAR(200)
+)
+sp_return: BEGIN
+    DECLARE v_book_id INT DEFAULT 0;
+    DECLARE v_rec_status TINYINT DEFAULT 0;
+    DECLARE v_due DATETIME;
+    DECLARE v_res_id INT DEFAULT 0;
+    DECLARE v_cnt INT DEFAULT 0;
+    DECLARE v_credit INT DEFAULT 0;
+    DECLARE v_rstatus TINYINT DEFAULT 0;
+    DECLARE v_title VARCHAR(200);
+
+    DECLARE EXIT HANDLER FOR SQLEXCEPTION
+    BEGIN
+        ROLLBACK;
+        SET p_overdue_days = 0;
+        SET p_fine = 0.00;
+        SET p_msg = '归还失败：数据库异常，已回滚';
+    END;
+
+    SET p_overdue_days = 0;
+    SET p_fine = 0.00;
+
+    START TRANSACTION;
+
+    -- 1. 借阅记录校验（行锁防并发重复还书）
+    SELECT COUNT(*) INTO v_cnt FROM borrow_record WHERE borrow_id = p_borrow_id AND reader_id = p_reader_id;
+    IF v_cnt = 0 THEN
+        SET p_msg = '归还失败：借阅记录不存在或不属于当前读者';
+        ROLLBACK;
+        LEAVE sp_return;
+    END IF;
+    SELECT book_id, status, due_date INTO v_book_id, v_rec_status, v_due
+      FROM borrow_record WHERE borrow_id = p_borrow_id FOR UPDATE;
+    IF v_rec_status NOT IN (1, 3) THEN
+        SET p_msg = '归还失败：该借阅记录已归还，请勿重复操作';
+        ROLLBACK;
+        LEAVE sp_return;
+    END IF;
+
+    -- 2. 计算逾期天数与阶梯罚金
+    SET p_overdue_days = fn_overdue_days(v_due, NOW());
+    SET p_fine = fn_fine_amount(p_overdue_days);
+
+    -- 3. 更新借阅记录为已还
+    UPDATE borrow_record SET return_date = NOW(), status = 2
+     WHERE borrow_id = p_borrow_id AND status IN (1, 3);
+
+    -- 4. 查该书队首等待预约（status=1），无则返回 0
+    SELECT COALESCE((SELECT reservation_id FROM reservation
+                      WHERE book_id = v_book_id AND status = 1
+                      ORDER BY reserve_time ASC, reservation_id ASC LIMIT 1), 0) INTO v_res_id;
+
+    -- 5. 回补库存：有等待预约时该复本转「预约保留」，只减在借数、不增可借数
+    IF v_res_id > 0 THEN
+        UPDATE book SET borrowed_count = borrowed_count - 1
+         WHERE book_id = v_book_id AND borrowed_count > 0;
+        UPDATE reservation SET status = 2, notify_time = NOW()
+         WHERE reservation_id = v_res_id AND status = 1;
+    ELSE
+        UPDATE book SET borrowed_count = borrowed_count - 1, available_count = available_count + 1
+         WHERE book_id = v_book_id AND borrowed_count > 0;
+    END IF;
+
+    -- 6. 逾期生成罚金 + 扣 5 分信用分（低于 60 自动停借）
+    IF p_fine > 0 THEN
+        INSERT INTO fine(reader_id, borrow_id, amount, status, reason, create_time)
+        VALUES (p_reader_id, p_borrow_id, p_fine, 1,
+                CONCAT('逾期', p_overdue_days, '天：逾期1-7天0.2元/天，8-14天0.5元/天，15天及以上1元/天'),
+                NOW());
+        UPDATE reader SET credit_score = credit_score - 5
+         WHERE reader_id = p_reader_id AND status <> 2;
+        SELECT credit_score, status INTO v_credit, v_rstatus FROM reader WHERE reader_id = p_reader_id;
+        IF v_credit < 60 AND v_rstatus = 1 THEN
+            UPDATE reader SET status = 0 WHERE reader_id = p_reader_id AND status = 1;
+        END IF;
+        INSERT INTO credit_log(reader_id, change_value, credit_after, reason, create_time)
+        VALUES (p_reader_id, -5, v_credit, CONCAT('罚金扣分：借阅记录 #', p_borrow_id), NOW());
+    END IF;
+
+    COMMIT;
+
+    SET v_title = CONCAT('借阅记录 #', p_borrow_id, ' 归还成功');
+    IF p_fine > 0 THEN
+        SET v_title = CONCAT(v_title, '：逾期 ', p_overdue_days, ' 天，生成罚金 ', p_fine, ' 元，信用分扣 5 分');
+    END IF;
+    IF v_res_id > 0 THEN
+        SET v_title = CONCAT(v_title, '；该复本已为队首预约（#', v_res_id, '）保留并通知');
+    END IF;
+    SET p_msg = v_title;
+END$$
+
+DELIMITER ;
+
+-- ============================================================
+-- 三、视图（5 个）
+-- ============================================================
+CREATE OR REPLACE VIEW v_reader_quota AS
+SELECT r.reader_id,
+       r.card_no,
+       r.name,
+       r.college,
+       r.credit_score,
+       r.status AS reader_status,
+       fn_credit_level(r.credit_score) AS credit_level,
+       fn_borrow_quota(r.credit_score) AS max_quota,
+       COALESCE(br.active_cnt, 0) AS active_borrowed,
+       GREATEST(fn_borrow_quota(r.credit_score) - COALESCE(br.active_cnt, 0), 0) AS available_quota,
+       COALESCE(f.unpaid_cnt, 0) AS unpaid_fine_count
+  FROM reader r
+  LEFT JOIN (SELECT reader_id, COUNT(*) AS active_cnt
+               FROM borrow_record WHERE status IN (1, 3)
+              GROUP BY reader_id) br ON br.reader_id = r.reader_id
+  LEFT JOIN (SELECT reader_id, COUNT(*) AS unpaid_cnt
+               FROM fine WHERE status = 1
+              GROUP BY reader_id) f ON f.reader_id = r.reader_id;
+
+CREATE OR REPLACE VIEW v_book_stock AS
+SELECT b.book_id,
+       b.isbn,
+       b.title,
+       b.author,
+       b.category,
+       b.status,
+       b.total_copies,
+       b.borrowed_count,
+       b.available_count,
+       COALESCE(rsv.reserved_cnt, 0) AS reserved_copies,
+       (b.total_copies - b.borrowed_count - b.available_count - COALESCE(rsv.reserved_cnt, 0)) AS stock_diff,
+       CASE WHEN b.total_copies = b.borrowed_count + b.available_count + COALESCE(rsv.reserved_cnt, 0)
+            THEN '一致' ELSE '不一致' END AS stock_check
+  FROM book b
+  LEFT JOIN (SELECT book_id, COUNT(*) AS reserved_cnt
+               FROM reservation WHERE status = 2
+              GROUP BY book_id) rsv ON rsv.book_id = b.book_id;
+
+CREATE OR REPLACE VIEW v_overdue_borrow AS
+SELECT br.borrow_id,
+       br.reader_id,
+       r.card_no,
+       r.name AS reader_name,
+       br.book_id,
+       b.isbn,
+       b.title,
+       br.borrow_date,
+       br.due_date,
+       fn_overdue_days(br.due_date, NULL) AS overdue_days,
+       fn_fine_amount(fn_overdue_days(br.due_date, NULL)) AS estimated_fine
+  FROM borrow_record br
+  JOIN reader r ON r.reader_id = br.reader_id
+  JOIN book b ON b.book_id = br.book_id
+ WHERE br.status = 3;
+
+CREATE OR REPLACE VIEW v_borrow_detail AS
+SELECT br.borrow_id,
+       br.reader_id,
+       r.card_no,
+       r.name AS reader_name,
+       br.book_id,
+       b.isbn,
+       b.title,
+       b.category,
+       br.borrow_date,
+       br.due_date,
+       br.return_date,
+       br.renew_count,
+       br.status,
+       CASE br.status WHEN 1 THEN '借出' WHEN 2 THEN '已还' WHEN 3 THEN '逾期未还' ELSE '未知' END AS status_text,
+       CASE WHEN br.status = 2 THEN fn_overdue_days(br.due_date, br.return_date)
+            ELSE fn_overdue_days(br.due_date, NULL) END AS overdue_days
+  FROM borrow_record br
+  JOIN reader r ON r.reader_id = br.reader_id
+  JOIN book b ON b.book_id = br.book_id;
+
+CREATE OR REPLACE VIEW v_borrow_rank AS
+SELECT b.book_id,
+       b.isbn,
+       b.title,
+       b.category,
+       COALESCE(br.borrow_count, 0) AS borrow_count,
+       COALESCE(rv.avg_rating, 0) AS avg_rating,
+       COALESCE(rv.review_count, 0) AS review_count
+  FROM book b
+  LEFT JOIN (SELECT book_id, COUNT(*) AS borrow_count
+               FROM borrow_record GROUP BY book_id) br ON br.book_id = b.book_id
+  LEFT JOIN (SELECT book_id, ROUND(AVG(rating), 2) AS avg_rating, COUNT(*) AS review_count
+               FROM review GROUP BY book_id) rv ON rv.book_id = b.book_id;

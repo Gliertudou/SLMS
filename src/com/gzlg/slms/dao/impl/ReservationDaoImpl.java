@@ -22,6 +22,7 @@ public class ReservationDaoImpl implements ReservationDao {
                     + "b.title AS book_title, b.isbn AS isbn "
                     + "FROM reservation rv JOIN book b ON rv.book_id = b.book_id ";
 
+    // 查询读者对某图书的有效预约（status 1 等待 / 2 已通知），防重复预约
     @Override
     public Reservation findActiveByReaderAndBook(int readerId, int bookId) {
         String sql = BASE_SELECT + "WHERE rv.reader_id = ? AND rv.book_id = ? AND rv.status IN (1, 2) "
@@ -41,6 +42,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return null;
     }
 
+    // 新增预约记录（status=1 等待中），返回自增 reservation_id
     @Override
     public int insert(Reservation reservation) {
         String sql = "INSERT INTO reservation(reader_id, book_id, reserve_time, status) VALUES(?, ?, NOW(), 1)";
@@ -60,6 +62,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return 0;
     }
 
+    // 查询读者的全部预约（关联 book 取书名/ISBN）
     @Override
     public List<Reservation> findByReader(int readerId) {
         String sql = BASE_SELECT + "WHERE rv.reader_id = ? ORDER BY rv.reserve_time DESC, rv.reservation_id DESC";
@@ -78,6 +81,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return list;
     }
 
+    // 计算当前预约前面还有多少人排队（同书、status=1、更早的预约）
     @Override
     public int countWaitingAhead(int reservationId) {
         // 自连接：b 为当前预约，a 为同书等待队列中排在其之前的记录
@@ -100,6 +104,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return 0;
     }
 
+    // 按 reservation_id 查询预约详情
     @Override
     public Reservation findById(int reservationId) {
         String sql = BASE_SELECT + "WHERE rv.reservation_id = ?";
@@ -117,6 +122,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return null;
     }
 
+    // 读者取消等待中的预约（仅本人且 status=1 可取消，置为 3 已取消）
     @Override
     public int cancelWaiting(int reservationId, int readerId) {
         String sql = "UPDATE reservation SET status = 3 "
@@ -132,6 +138,7 @@ public class ReservationDaoImpl implements ReservationDao {
         return 0;
     }
 
+    // 将 reservation 关联查询结果映射为 Reservation 实体
     private Reservation mapRow(ResultSet rs) throws SQLException {
         Reservation rv = new Reservation();
         rv.setReservationId(rs.getInt("reservation_id"));

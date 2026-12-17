@@ -17,6 +17,7 @@ import java.util.List;
  */
 public class ReaderDaoImpl implements ReaderDao {
 
+    // 按手机号查询读者（登录 / 注册唯一性校验）
     @Override
     public Reader findByPhone(String phone) {
         String sql = "SELECT * FROM reader WHERE phone = ?";
@@ -34,6 +35,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return null;
     }
 
+    // 按借阅卡号查询读者（登录）
     @Override
     public Reader findByCardNo(String cardNo) {
         String sql = "SELECT * FROM reader WHERE card_no = ?";
@@ -51,6 +53,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return null;
     }
 
+    // 新增读者（注册时密码已 SHA-256 摘要），返回自增 reader_id
     @Override
     public int insert(Reader reader) {
         String sql = "INSERT INTO reader(card_no, phone, password, name, gender, email, college, credit_score, status) "
@@ -78,6 +81,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 注册后按自增 reader_id 回填正式借阅卡号
     @Override
     public void updateCardNo(int readerId, String cardNo) {
         String sql = "UPDATE reader SET card_no = ? WHERE reader_id = ?";
@@ -91,6 +95,7 @@ public class ReaderDaoImpl implements ReaderDao {
         }
     }
 
+    // 登录成功更新最后登录时间
     @Override
     public void updateLastLoginTime(int readerId) {
         String sql = "UPDATE reader SET last_login_time = NOW() WHERE reader_id = ?";
@@ -103,6 +108,7 @@ public class ReaderDaoImpl implements ReaderDao {
         }
     }
 
+    // 后台读者组合查询：卡号 / 姓名 / 学院 LIKE 动态条件
     @Override
     public List<Reader> findByCondition(String cardNo, String name, String college) {
         StringBuilder sql = new StringBuilder("SELECT * FROM reader WHERE 1=1");
@@ -138,6 +144,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return list;
     }
 
+    // 按 reader_id 查询读者
     @Override
     public Reader findById(int readerId) {
         String sql = "SELECT * FROM reader WHERE reader_id = ?";
@@ -155,6 +162,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return null;
     }
 
+    // 修改读者个人资料（姓名 / 邮箱 / 学院）
     @Override
     public int updateProfile(int readerId, String name, String email, String college) {
         String sql = "UPDATE reader SET name = ?, email = ?, college = ? WHERE reader_id = ?";
@@ -179,6 +187,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 修改读者密码摘要
     @Override
     public int updatePassword(int readerId, String password) {
         String sql = "UPDATE reader SET password = ? WHERE reader_id = ?";
@@ -193,6 +202,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 修改读者状态（1 正常 / 0 停借 / 2 注销）
     @Override
     public int updateStatus(int readerId, int status) {
         String sql = "UPDATE reader SET status = ? WHERE reader_id = ?";
@@ -207,6 +217,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 统计读者未归还借阅数（status 1/3），注销前校验
     @Override
     public int countActiveBorrows(int readerId) {
         String sql = "SELECT COUNT(*) FROM borrow_record WHERE reader_id = ? AND status IN (1, 3)";
@@ -224,6 +235,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 统计读者未缴罚金数（status=1），注销前校验
     @Override
     public int countUnpaidFines(int readerId) {
         String sql = "SELECT COUNT(*) FROM fine WHERE reader_id = ? AND status = 1";
@@ -241,6 +253,7 @@ public class ReaderDaoImpl implements ReaderDao {
         return 0;
     }
 
+    // 将 reader 表结果集映射为 Reader 实体
     private Reader mapRow(ResultSet rs) throws SQLException {
         Reader r = new Reader();
         r.setReaderId(rs.getInt("reader_id"));

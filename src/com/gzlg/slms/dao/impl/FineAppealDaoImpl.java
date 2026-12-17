@@ -24,6 +24,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
                     + "JOIN reader r ON a.reader_id = r.reader_id "
                     + "JOIN fine f ON a.fine_id = f.fine_id ";
 
+    // 提交罚金申诉（status 0 待处理），返回自增 appeal_id
     @Override
     public int insert(FineAppeal appeal) {
         String sql = "INSERT INTO fine_appeal(fine_id, reader_id, reason, status) VALUES(?,?,?,?)";
@@ -45,6 +46,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return 0;
     }
 
+    // 查询读者自己的申诉记录（关联读者、罚金取姓名/罚金金额）
     @Override
     public List<FineAppeal> findByReader(int readerId) {
         String sql = BASE_SELECT + "WHERE a.reader_id = ? ORDER BY a.create_time DESC, a.appeal_id DESC";
@@ -63,6 +65,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return list;
     }
 
+    // 按 appeal_id 查询申诉详情
     @Override
     public FineAppeal findById(int appealId) {
         String sql = BASE_SELECT + "WHERE a.appeal_id = ?";
@@ -80,6 +83,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return null;
     }
 
+    // 后台按状态筛选申诉（status 为空查全部，待处理优先）
     @Override
     public List<FineAppeal> findAll(Integer status) {
         StringBuilder sql = new StringBuilder(BASE_SELECT);
@@ -104,6 +108,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return list;
     }
 
+    // 管理员处理申诉：仅待处理(status=0)可处理，写入结果与处理时间
     @Override
     public int handle(int appealId, int status, String handleNote) {
         String sql = "UPDATE fine_appeal SET status = ?, handle_note = ?, handle_time = NOW() "
@@ -120,6 +125,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return 0;
     }
 
+    // 判断某读者对某罚金是否已有待处理申诉（防重复提交）
     @Override
     public boolean existsPending(int fineId, int readerId) {
         String sql = "SELECT COUNT(*) FROM fine_appeal WHERE fine_id = ? AND reader_id = ? AND status = 0";
@@ -138,6 +144,7 @@ public class FineAppealDaoImpl implements FineAppealDao {
         return false;
     }
 
+    // 将 fine_appeal 关联查询结果映射为 FineAppeal 实体
     private FineAppeal mapRow(ResultSet rs) throws SQLException {
         FineAppeal a = new FineAppeal();
         a.setAppealId(rs.getInt("appeal_id"));

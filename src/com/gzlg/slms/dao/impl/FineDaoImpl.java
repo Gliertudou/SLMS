@@ -24,6 +24,7 @@ public class FineDaoImpl implements FineDao {
                     + "LEFT JOIN book b ON br.book_id = b.book_id "
                     + "JOIN reader r ON f.reader_id = r.reader_id ";
 
+    // 查询读者全部罚金（关联借阅/图书/读者取书名与姓名）
     @Override
     public List<Fine> findByReader(int readerId) {
         String sql = BASE_SELECT + "WHERE f.reader_id = ? ORDER BY f.create_time DESC, f.fine_id DESC";
@@ -42,6 +43,7 @@ public class FineDaoImpl implements FineDao {
         return list;
     }
 
+    // 按 fine_id 查询罚金详情
     @Override
     public Fine findById(int fineId) {
         String sql = BASE_SELECT + "WHERE f.fine_id = ?";
@@ -59,6 +61,7 @@ public class FineDaoImpl implements FineDao {
         return null;
     }
 
+    // 读者缴纳罚金：仅未缴(status=1)可缴，更新状态为已缴并写 pay_time
     @Override
     public int pay(int fineId, int readerId) {
         String sql = "UPDATE fine SET status = 2, pay_time = NOW() "
@@ -74,6 +77,7 @@ public class FineDaoImpl implements FineDao {
         return 0;
     }
 
+    // 后台按状态筛选罚金（status 为空查全部）
     @Override
     public List<Fine> findAll(Integer status) {
         StringBuilder sql = new StringBuilder(BASE_SELECT);
@@ -98,6 +102,7 @@ public class FineDaoImpl implements FineDao {
         return list;
     }
 
+    // 新增罚金记录，返回自增 fine_id
     @Override
     public int insert(Fine fine) {
         String sql = "INSERT INTO fine(reader_id, borrow_id, amount, status, reason) VALUES(?,?,?,?,?)";
@@ -124,6 +129,7 @@ public class FineDaoImpl implements FineDao {
         return 0;
     }
 
+    // 后台标记罚金已缴（status 1→2）
     @Override
     public int markPaid(int fineId) {
         String sql = "UPDATE fine SET status = 2, pay_time = NOW() WHERE fine_id = ? AND status = 1";
@@ -137,6 +143,7 @@ public class FineDaoImpl implements FineDao {
         return 0;
     }
 
+    // 后台标记罚金已免除（status 1→3，申诉通过时调用）
     @Override
     public int markExempted(int fineId) {
         String sql = "UPDATE fine SET status = 3 WHERE fine_id = ? AND status = 1";
@@ -150,6 +157,7 @@ public class FineDaoImpl implements FineDao {
         return 0;
     }
 
+    // 将 fine 关联查询结果映射为 Fine 实体
     private Fine mapRow(ResultSet rs) throws SQLException {
         Fine f = new Fine();
         f.setFineId(rs.getInt("fine_id"));

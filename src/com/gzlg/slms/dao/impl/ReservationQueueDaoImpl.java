@@ -23,6 +23,7 @@ public class ReservationQueueDaoImpl implements ReservationQueueDao {
                     + "JOIN book b ON rv.book_id = b.book_id "
                     + "JOIN reader r ON rv.reader_id = r.reader_id ";
 
+    // 后台按 ISBN 查询等待队列（status=1），按预约时间升序
     @Override
     public List<Reservation> findQueueByIsbn(String isbn) {
         String sql = JOIN_SELECT + "WHERE b.isbn = ? AND rv.status = 1 ORDER BY rv.reserve_time ASC";
@@ -41,6 +42,7 @@ public class ReservationQueueDaoImpl implements ReservationQueueDao {
         return list;
     }
 
+    // 按预约 ID 查询队列记录（关联 book/reader）
     @Override
     public Reservation findById(int reservationId) {
         String sql = JOIN_SELECT + "WHERE rv.reservation_id = ?";
@@ -58,6 +60,7 @@ public class ReservationQueueDaoImpl implements ReservationQueueDao {
         return null;
     }
 
+    // 标记预约为已通知（status 1→2）并记录通知时间
     @Override
     public int markNotified(int reservationId) {
         String sql = "UPDATE reservation SET status = 2, notify_time = NOW() "
@@ -72,6 +75,7 @@ public class ReservationQueueDaoImpl implements ReservationQueueDao {
         return 0;
     }
 
+    // 将预约队列关联查询结果映射为 Reservation 实体
     private Reservation mapRow(ResultSet rs) throws SQLException {
         Reservation rv = new Reservation();
         rv.setReservationId(rs.getInt("reservation_id"));

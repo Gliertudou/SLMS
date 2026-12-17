@@ -20,6 +20,7 @@ import java.util.List;
  */
 public class StatisticsDaoImpl implements StatisticsDao {
 
+    // 借阅排行：按图书分组统计借阅次数，降序取前 limit 条
     @Override
     public List<BorrowRank> topBorrowed(int limit) {
         String sql = "SELECT b.title, b.isbn, COUNT(br.borrow_id) AS borrow_count "
@@ -45,6 +46,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return list;
     }
 
+    // 逾期清单：status=3 的记录按应还日期升序，计算逾期天数
     @Override
     public List<OverdueItem> overdueList() {
         String sql = "SELECT b.title AS book_title, b.isbn AS isbn, r.name AS reader_name, br.due_date, "
@@ -72,6 +74,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return list;
     }
 
+    // 按日统计借出量与归还量（UNION ALL 合并后 GROUP BY 日期）
     @Override
     public List<DailyStat> dailyBorrowReturn() {
         String sql = "SELECT d, SUM(is_borrow) AS borrow_count, SUM(is_return) AS return_count FROM ( "
@@ -97,6 +100,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return list;
     }
 
+    // 图书藏量对比：按总册数降序查询全部图书
     @Override
     public List<Book> stockCompare() {
         String sql = "SELECT * FROM book ORDER BY total_copies DESC, book_id ASC";
@@ -113,6 +117,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return list;
     }
 
+    // 首页数据概览：一条 SQL 聚合在架图书、读者、在借、预约、未缴罚金五项指标
     @Override
     public Overview overview() {
         String sql = "SELECT "
@@ -139,6 +144,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return new Overview();
     }
 
+    // 将 book 表结果集映射为 Book 实体
     private Book mapBook(ResultSet rs) throws SQLException {
         Book b = new Book();
         b.setBookId(rs.getInt("book_id"));

@@ -21,6 +21,7 @@ import java.util.List;
  */
 public class BorrowDaoImpl implements BorrowDao {
 
+    // 统计读者当前未归还册数（status 1 借出 / 3 逾期未还），用于额度计算
     @Override
     public int countActiveByReader(int readerId) {
         String sql = "SELECT COUNT(*) FROM borrow_record WHERE reader_id = ? AND status IN (1, 3)";
@@ -38,6 +39,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return 0;
     }
 
+    // 判断读者是否已借同一 ISBN 且未归还（借书前重复校验）
     @Override
     public boolean existsActiveSameIsbn(int readerId, String isbn) {
         String sql = "SELECT COUNT(*) FROM borrow_record br "
@@ -58,6 +60,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return false;
     }
 
+    // 借书事务：条件扣减库存（available_count > 0 防超借）+ 插入借阅记录，失败整体回滚
     @Override
     public int borrow(BorrowRecord record) {
         Connection conn = null;
@@ -111,6 +114,7 @@ public class BorrowDaoImpl implements BorrowDao {
         }
     }
 
+    // 统计读者历史借阅记录总数（分页用）
     @Override
     public int countByReader(int readerId) {
         String sql = "SELECT COUNT(*) FROM borrow_record WHERE reader_id = ?";
@@ -128,6 +132,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return 0;
     }
 
+    // 分页查询读者借阅记录（关联 book 取书名/ISBN，未归还优先）
     @Override
     public List<BorrowRecord> findByReader(int readerId, int offset, int limit) {
         // 未归还(status 1/3)排前，其余按借出时间倒序
@@ -154,6 +159,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return list;
     }
 
+    // 按借阅 ID + 读者 ID 查询记录（校验记录归属）
     @Override
     public BorrowRecord findByIdAndReader(int borrowId, int readerId) {
         String sql = "SELECT br.borrow_id, br.reader_id, br.book_id, br.borrow_date, br.due_date, "
@@ -175,6 +181,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return null;
     }
 
+    // 判断图书是否存在有效预约（status 1 等待 / 2 已通知），续借前校验
     @Override
     public boolean existsActiveReservation(int bookId) {
         String sql = "SELECT COUNT(*) FROM reservation WHERE book_id = ? AND status IN (1, 2)";
@@ -192,6 +199,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return false;
     }
 
+    // 续借：条件更新应还日期与续借次数（未归还且续借次数未达上限）
     @Override
     public boolean renew(int borrowId, int readerId, Date newDueDate, int maxRenewCount) {
         String sql = "UPDATE borrow_record SET due_date = ?, renew_count = renew_count + 1 "
@@ -209,6 +217,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return false;
     }
 
+    // 按借阅 ID 查询记录（关联 book 取书名/ISBN）
     @Override
     public BorrowRecord findById(int borrowId) {
         String sql = "SELECT br.borrow_id, br.reader_id, br.book_id, br.borrow_date, br.due_date, "
@@ -229,6 +238,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return null;
     }
 
+    // 查询读者对某图书指定状态的最早一条预约记录
     @Override
     public int findReservationId(int readerId, int bookId, int status) {
         String sql = "SELECT reservation_id FROM reservation "
@@ -250,6 +260,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return 0;
     }
 
+    // 预约取书事务：核销“已通知”预约 + 在借数 +1 + 插入借阅记录（保留本不占可借数）
     @Override
     public int borrowReserved(BorrowRecord record, int reservationId) {
         Connection conn = null;
@@ -314,6 +325,7 @@ public class BorrowDaoImpl implements BorrowDao {
     /**
      * 插入借阅记录（借书与预约取书共用，需在同一事务连接内调用）
      */
+    // 在指定事务连接内插入借阅记录，返回自增 borrow_id
     private int insertRecord(Connection conn, BorrowRecord record) throws SQLException {
         String sql = "INSERT INTO borrow_record"
                 + "(reader_id, book_id, borrow_date, due_date, return_date, renew_count, status) "
@@ -335,6 +347,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return 0;
     }
 
+    // 判断借阅记录是否已生成罚金（防重复生成）
     @Override
     public boolean existsFine(int borrowId) {
         String sql = "SELECT COUNT(*) FROM fine WHERE borrow_id = ?";
@@ -352,6 +365,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return false;
     }
 
+    // 还书事务：更新记录为已还、处理预约保留/回补库存、生成逾期罚金并扣信用分
     @Override
     public int returnBook(BorrowRecord record, BigDecimal fineAmount, String fineReason) {
         Connection conn = null;
@@ -449,6 +463,7 @@ public class BorrowDaoImpl implements BorrowDao {
         }
     }
 
+    // 借阅信用奖励：每册 +1 分，按自然日统计已获奖励，每日上限 20 分
     @Override
     public int addBorrowCreditReward(int readerId, int bookId) {
         // 1. 统计读者当日已获借阅信用奖励（reason 以「借阅奖励」标记，按自然日）
@@ -480,6 +495,7 @@ public class BorrowDaoImpl implements BorrowDao {
         return ok ? BorrowRule.BORROW_CREDIT_REWARD : 0;
     }
 
+    // 统一信用分变动事务：更新 reader.credit_score、联动冻结/解冻并写 credit_log
     @Override
     public boolean applyCreditChange(int readerId, int change, String reason) {
         if (change == 0) {
@@ -583,6 +599,7 @@ public class BorrowDaoImpl implements BorrowDao {
      * 罚金生成时扣信用分（在还书事务连接内执行，保证与还书/罚金写入同生共死）。
      * 每笔罚金扣 {@link BorrowRule#FINE_CREDIT_PENALTY} 分，并联动冻结（低于阈值）。
      */
+    // 还书事务内扣罚金信用分（-5），低于阈值自动冻结并写 credit_log
     private void deductFineCredit(Connection conn, int readerId, int borrowId) throws SQLException {
         // 1. 扣信用分
         try (PreparedStatement ps = conn.prepareStatement(
@@ -627,6 +644,7 @@ public class BorrowDaoImpl implements BorrowDao {
         }
     }
 
+    // 将 borrow_record 关联查询结果映射为 BorrowRecord 实体
     private BorrowRecord mapRow(ResultSet rs) throws SQLException {
         BorrowRecord r = new BorrowRecord();
         r.setBorrowId(rs.getInt("borrow_id"));

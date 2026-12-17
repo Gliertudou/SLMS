@@ -16,6 +16,7 @@ import java.util.List;
  */
 public class OperationLogDaoImpl implements OperationLogDao {
 
+    // 写入后台操作日志（admin_id 可为空，保留操作人快照）
     @Override
     public int insert(OperationLog log) {
         String sql = "INSERT INTO operation_log(admin_id, admin_name, operation, detail, ip) VALUES(?,?,?,?,?)";
@@ -37,6 +38,7 @@ public class OperationLogDaoImpl implements OperationLogDao {
         return 0;
     }
 
+    // 查询全部操作日志，按时间倒序
     @Override
     public List<OperationLog> findAll() {
         String sql = "SELECT * FROM operation_log ORDER BY create_time DESC, op_id DESC";
@@ -53,6 +55,7 @@ public class OperationLogDaoImpl implements OperationLogDao {
         return list;
     }
 
+    // 统计操作日志总数（分页用）
     @Override
     public int count() {
         String sql = "SELECT COUNT(*) FROM operation_log";
@@ -68,6 +71,7 @@ public class OperationLogDaoImpl implements OperationLogDao {
         return 0;
     }
 
+    // 分页查询操作日志（LIMIT/OFFSET）
     @Override
     public List<OperationLog> findPage(int offset, int limit) {
         String sql = "SELECT * FROM operation_log ORDER BY create_time DESC, op_id DESC LIMIT ? OFFSET ?";
@@ -87,6 +91,7 @@ public class OperationLogDaoImpl implements OperationLogDao {
         return list;
     }
 
+    // 将 operation_log 结果集映射为 OperationLog 实体
     private OperationLog mapRow(ResultSet rs) throws SQLException {
         OperationLog l = new OperationLog();
         l.setOpId(rs.getInt("op_id"));

@@ -25,6 +25,7 @@ public class CounterDaoImpl implements CounterDao {
                     + "JOIN book b ON br.book_id = b.book_id "
                     + "JOIN reader r ON br.reader_id = r.reader_id ";
 
+    // 柜台查询：按 ISBN 查在借记录（status 1/3），关联 book 与 reader
     @Override
     public List<BorrowRecord> findActiveByIsbn(String isbn) {
         String sql = JOIN_SELECT + "WHERE b.isbn = ? AND br.status IN (1, 3) ORDER BY br.borrow_date";
@@ -43,6 +44,7 @@ public class CounterDaoImpl implements CounterDao {
         return list;
     }
 
+    // 按借阅 ID 查询记录（关联 book/reader），用于柜台还书/遗失处理
     @Override
     public BorrowRecord findById(int borrowId) {
         String sql = JOIN_SELECT + "WHERE br.borrow_id = ?";
@@ -60,6 +62,7 @@ public class CounterDaoImpl implements CounterDao {
         return null;
     }
 
+    // 遗失赔偿事务：锁定记录、关闭借阅、核减总藏量与在借数、写入未缴罚金
     @Override
     public int reportLoss(int borrowId, BigDecimal amount, String reason) {
         Connection conn = null;
@@ -137,6 +140,7 @@ public class CounterDaoImpl implements CounterDao {
         }
     }
 
+    // 将借阅关联查询结果映射为 BorrowRecord 实体
     private BorrowRecord mapRow(ResultSet rs) throws SQLException {
         BorrowRecord r = new BorrowRecord();
         r.setBorrowId(rs.getInt("borrow_id"));

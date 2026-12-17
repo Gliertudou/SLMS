@@ -21,6 +21,7 @@ public class ReviewDaoImpl implements ReviewDao {
                     + "r.name AS reader_name "
                     + "FROM review rv JOIN reader r ON rv.reader_id = r.reader_id ";
 
+    // 查询某图书的全部评论（关联 reader 取读者姓名），最新在前
     @Override
     public List<Review> findByBook(int bookId) {
         String sql = BASE_SELECT + "WHERE rv.book_id = ? ORDER BY rv.create_time DESC, rv.review_id DESC";
@@ -39,6 +40,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return list;
     }
 
+    // 查询读者对某图书的评论（一人一书一条，重复提交时更新）
     @Override
     public Review findByBookAndReader(int bookId, int readerId) {
         String sql = BASE_SELECT + "WHERE rv.book_id = ? AND rv.reader_id = ?";
@@ -57,6 +59,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return null;
     }
 
+    // 新增评论，返回自增 review_id
     @Override
     public int insert(Review review) {
         String sql = "INSERT INTO review(book_id, reader_id, rating, content) VALUES(?,?,?,?)";
@@ -82,6 +85,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return 0;
     }
 
+    // 更新评论星级与内容，并刷新评论时间
     @Override
     public int update(Review review) {
         String sql = "UPDATE review SET rating = ?, content = ?, create_time = NOW() WHERE review_id = ?";
@@ -101,6 +105,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return 0;
     }
 
+    // 计算图书平均评分（无评论返回 0）
     @Override
     public double avgRating(int bookId) {
         String sql = "SELECT COALESCE(AVG(rating), 0) FROM review WHERE book_id = ?";
@@ -118,6 +123,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return 0;
     }
 
+    // 统计图书评论条数
     @Override
     public int countByBook(int bookId) {
         String sql = "SELECT COUNT(*) FROM review WHERE book_id = ?";
@@ -135,6 +141,7 @@ public class ReviewDaoImpl implements ReviewDao {
         return 0;
     }
 
+    // 将 review 关联查询结果映射为 Review 实体
     private Review mapRow(ResultSet rs) throws SQLException {
         Review rv = new Review();
         rv.setReviewId(rs.getInt("review_id"));

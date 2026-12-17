@@ -14,6 +14,7 @@ import java.sql.SQLException;
  */
 public class ReaderCreditDaoImpl implements ReaderCreditDao {
 
+    // 按 reader_id 查询读者（信用中心使用，含信用分与状态）
     @Override
     public Reader findById(int readerId) {
         String sql = "SELECT * FROM reader WHERE reader_id = ?";
@@ -31,6 +32,7 @@ public class ReaderCreditDaoImpl implements ReaderCreditDao {
         return null;
     }
 
+    // 将 reader 表结果集映射为 Reader 实体
     private Reader mapRow(ResultSet rs) throws SQLException {
         Reader r = new Reader();
         r.setReaderId(rs.getInt("reader_id"));

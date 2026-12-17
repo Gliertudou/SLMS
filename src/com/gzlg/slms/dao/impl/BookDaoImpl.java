@@ -20,6 +20,7 @@ public class BookDaoImpl implements BookDao {
 
     // ==================== 组员B：读者端检索 ====================
 
+    // 读者端图书组合检索：仅上架，按书名/作者/分类模糊匹配，可选仅看可借，LIMIT/OFFSET 分页
     @Override
     public List<Book> search(String title, String author, String category,
                              boolean onlyAvailable, int offset, int limit) {
@@ -47,6 +48,7 @@ public class BookDaoImpl implements BookDao {
         return books;
     }
 
+    // 统计符合条件的图书总数（与 search 共用 WHERE，用于分页）
     @Override
     public int countSearch(String title, String author, String category, boolean onlyAvailable) {
         List<Object> params = new ArrayList<Object>();
@@ -66,6 +68,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 查询在架图书的去重分类列表（检索页分类下拉框）
     @Override
     public List<String> listCategories() {
         String sql = "SELECT DISTINCT category FROM book "
@@ -83,6 +86,7 @@ public class BookDaoImpl implements BookDao {
         return categories;
     }
 
+    // 推荐图书：按“借阅热度×3 + 平均评分×2 + 可借数”加权排序（LEFT JOIN 借阅/评论聚合）
     @Override
     public List<Book> recommend(List<String> categories, int excludeBookId, int limit) {
         List<Object> params = new ArrayList<Object>();
@@ -133,6 +137,7 @@ public class BookDaoImpl implements BookDao {
 
     // ==================== 组员C：后台 CRUD/藏量 ====================
 
+    // 新增图书，返回自增 book_id
     @Override
     public int insert(Book book) {
         String sql = "INSERT INTO book(isbn, title, author, publisher, category, publish_date, " +
@@ -167,6 +172,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 修改图书基本信息（不更新 borrowed_count 与 status，分别由借还流程/上下架维护）
     @Override
     public int update(Book book) {
         // 不更新 borrowed_count / status：在借数量由借还流程维护，状态由上下架操作维护
@@ -195,6 +201,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 按主键删除图书（调用前由 Service 校验无在借记录）
     @Override
     public int delete(int bookId) {
         String sql = "DELETE FROM book WHERE book_id = ?";
@@ -208,6 +215,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 图书上架 / 下架：status 1 上架、0 下架
     @Override
     public int updateStatus(int bookId, int status) {
         String sql = "UPDATE book SET status = ? WHERE book_id = ?";
@@ -222,6 +230,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 按 ISBN 查询图书（唯一索引），用于新增/编辑时的重复校验
     @Override
     public Book findByIsbn(String isbn) {
         String sql = "SELECT * FROM book WHERE isbn = ?";
@@ -239,6 +248,7 @@ public class BookDaoImpl implements BookDao {
         return null;
     }
 
+    // 后台图书关键字检索：ISBN / 书名 / 作者模糊匹配，无关键字时查全部
     @Override
     public List<Book> findByKeyword(String keyword) {
         boolean has = keyword != null && !keyword.trim().isEmpty();
@@ -265,6 +275,7 @@ public class BookDaoImpl implements BookDao {
         return list;
     }
 
+    // 统计图书未归还借阅数（status 1 借出 / 3 逾期未还），删除前校验
     @Override
     public int countActiveBorrows(int bookId) {
         String sql = "SELECT COUNT(*) FROM borrow_record WHERE book_id = ? AND status IN (1, 3)";
@@ -282,6 +293,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
+    // 调整藏量与上下架状态（增加藏量 / 遗失 / 损坏时由 Service 计算后写入）
     @Override
     public int updateStock(int bookId, int totalCopies, int availableCount, int status) {
         String sql = "UPDATE book SET total_copies = ?, available_count = ?, status = ? WHERE book_id = ?";
@@ -300,6 +312,7 @@ public class BookDaoImpl implements BookDao {
 
     // ==================== 共用 ====================
 
+    // 按主键查询图书（详情页、借书校验、后台编辑回填）
     @Override
     public Book findById(int bookId) {
         String sql = "SELECT * FROM book WHERE book_id = ?";
@@ -320,6 +333,7 @@ public class BookDaoImpl implements BookDao {
     /**
      * 拼接公共 WHERE 子句（读者端固定只看上架图书）
      */
+    // 动态拼接检索 WHERE 子句（固定 status=1 仅上架），参数放入 params 占位
     private String buildWhere(String title, String author, String category,
                               boolean onlyAvailable, List<Object> params) {
         StringBuilder where = new StringBuilder(" WHERE status = 1");
@@ -341,6 +355,7 @@ public class BookDaoImpl implements BookDao {
         return where.toString();
     }
 
+    // 按顺序绑定动态 SQL 参数，防止 SQL 注入
     private void bindParams(PreparedStatement ps, List<Object> params) throws SQLException {
         for (int i = 0; i < params.size(); i++) {
             ps.setObject(i + 1, params.get(i));
@@ -350,6 +365,7 @@ public class BookDaoImpl implements BookDao {
     /**
      * 模糊查询参数：转义 % _ \ ，避免用户输入通配符把全表搜出来
      */
+    // 构造 LIKE 参数：转义 % _ \ 通配符，避免用户输入扩大匹配范围
     private String like(String keyword) {
         String escaped = keyword.trim()
                 .replace("\\", "\\\\")
@@ -358,10 +374,12 @@ public class BookDaoImpl implements BookDao {
         return "%" + escaped + "%";
     }
 
+    // 判断字符串是否为非空白
     private boolean isNotBlank(String s) {
         return s != null && s.trim().length() > 0;
     }
 
+    // 将 book 表结果集映射为 Book 实体
     private Book mapRow(ResultSet rs) throws SQLException {
         Book b = new Book();
         b.setBookId(rs.getInt("book_id"));

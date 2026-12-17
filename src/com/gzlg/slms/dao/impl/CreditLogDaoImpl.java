@@ -16,6 +16,7 @@ import java.util.List;
  */
 public class CreditLogDaoImpl implements CreditLogDao {
 
+    // 查询读者信用分流水，按时间倒序（最新在前）
     @Override
     public List<CreditLog> findByReader(int readerId) {
         String sql = "SELECT * FROM credit_log WHERE reader_id = ? ORDER BY create_time DESC, log_id DESC";
@@ -34,6 +35,7 @@ public class CreditLogDaoImpl implements CreditLogDao {
         return list;
     }
 
+    // 将 credit_log 表结果集映射为 CreditLog 实体
     private CreditLog mapRow(ResultSet rs) throws SQLException {
         CreditLog l = new CreditLog();
         l.setLogId(rs.getInt("log_id"));

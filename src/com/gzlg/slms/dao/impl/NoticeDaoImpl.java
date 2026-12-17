@@ -16,6 +16,7 @@ import java.util.List;
  */
 public class NoticeDaoImpl implements NoticeDao {
 
+    // 查询全部公告，按发布时间倒序
     @Override
     public List<Notice> listAll() {
         String sql = "SELECT notice_id, title, category, summary, content, publish_time "
@@ -33,6 +34,7 @@ public class NoticeDaoImpl implements NoticeDao {
         return list;
     }
 
+    // 按 notice_id 查询公告详情
     @Override
     public Notice findById(int noticeId) {
         String sql = "SELECT notice_id, title, category, summary, content, publish_time "
@@ -51,6 +53,7 @@ public class NoticeDaoImpl implements NoticeDao {
         return null;
     }
 
+    // 将 notice 表结果集映射为 Notice 实体
     private Notice mapRow(ResultSet rs) throws SQLException {
         Notice n = new Notice();
         n.setNoticeId(rs.getInt("notice_id"));

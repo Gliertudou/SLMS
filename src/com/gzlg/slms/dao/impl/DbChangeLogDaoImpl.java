@@ -22,6 +22,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
     private static final String COLS =
             "log_id, table_name, operation, row_pk, old_data, new_data, actor, actor_side, change_time";
 
+    // 按表名/操作类型/来源端/操作者统计审计记录数（分页总数）
     @Override
     public int count(String tableName, String operation, String side, String actor) {
         List<Object> params = new ArrayList<Object>();
@@ -40,6 +41,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return 0;
     }
 
+    // 分页查询 db_change_log，按 log_id 倒序，支持组合条件
     @Override
     public List<DbChangeLog> findPage(String tableName, String operation, String side, String actor,
                                       int offset, int limit) {
@@ -64,6 +66,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return list;
     }
 
+    // 按 log_id 查询单条审计记录（详情页字段级对比）
     @Override
     public DbChangeLog findById(long logId) {
         String sql = "SELECT " + COLS + " FROM db_change_log WHERE log_id = ?";
@@ -81,6 +84,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return null;
     }
 
+    // 查询审计日志中出现过的去重表名（筛选下拉框）
     @Override
     public List<String> listTables() {
         String sql = "SELECT DISTINCT table_name FROM db_change_log ORDER BY table_name";
@@ -97,6 +101,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return list;
     }
 
+    // 按 INSERT / UPDATE / DELETE 分组统计条数
     @Override
     public Map<String, Integer> countByOperation() {
         String sql = "SELECT operation, COUNT(*) AS cnt FROM db_change_log GROUP BY operation";
@@ -119,6 +124,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
     /**
      * 拼接组合条件（全部使用 ? 占位并绑定参数）
      */
+    // 动态拼接筛选条件（全部使用 ? 占位并绑定参数）
     private String buildWhere(String tableName, String operation, String side, String actor,
                               List<Object> params) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
@@ -141,6 +147,7 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return where.toString();
     }
 
+    // 依次绑定动态条件参数，返回下一个参数占位索引
     private int bind(PreparedStatement ps, List<Object> params) throws SQLException {
         int idx = 1;
         for (Object p : params) {
@@ -149,14 +156,17 @@ public class DbChangeLogDaoImpl implements DbChangeLogDao {
         return idx;
     }
 
+    // 转义 LIKE 通配符 % _ \
     private String escapeLike(String keyword) {
         return keyword.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
     }
 
+    // 判断字符串是否为非空白
     private boolean notBlank(String s) {
         return s != null && s.trim().length() > 0;
     }
 
+    // 将 db_change_log 结果集映射为 DbChangeLog 实体
     private DbChangeLog mapRow(ResultSet rs) throws SQLException {
         DbChangeLog log = new DbChangeLog();
         log.setLogId(rs.getLong("log_id"));

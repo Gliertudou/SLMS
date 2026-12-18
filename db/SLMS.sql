@@ -51,7 +51,7 @@ CREATE TABLE book (
     borrowed_count   INT          NOT NULL DEFAULT 0 COMMENT '已借出数量',
     available_count  INT          NOT NULL DEFAULT 1 COMMENT '可借数量',
     cover            VARCHAR(200) COMMENT '封面图片路径(仅jpg/png)',
-    status           TINYINT      NOT NULL DEFAULT 1 COMMENT '1上架/0下架',
+    status           TINYINT      NOT NULL DEFAULT 1 COMMENT '1上架/0下架/2已删除(逻辑删除)',
     create_time      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '录入时间',
     CONSTRAINT chk_book_total     CHECK (total_copies >= borrowed_count),
     CONSTRAINT chk_book_avail_min CHECK (available_count >= 0),

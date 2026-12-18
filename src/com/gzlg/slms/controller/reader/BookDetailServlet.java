@@ -36,7 +36,8 @@ public class BookDetailServlet extends HttpServlet {
             throws ServletException, IOException {
         int bookId = parseInt(request.getParameter("id"), 0);
         Book book = bookService.findById(bookId);
-        if (book == null) {
+        // 图书不存在或已逻辑删除（status=2），回到检索页
+        if (book == null || book.getStatus() == 2) {
             // 图书不存在/参数非法，回到检索页
             response.sendRedirect(request.getContextPath() + "/reader/books");
             return;

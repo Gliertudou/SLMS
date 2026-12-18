@@ -36,6 +36,18 @@ public interface BookDao {
 
     int delete(int bookId);
 
+    /**
+     * 统计图书的关联记录数（借阅记录 + 预约 + 评论）
+     * 用于判断能否物理删除：有任一关联记录时受外键约束只能逻辑删除
+     */
+    int countReferences(int bookId);
+
+    /**
+     * 逻辑删除图书：status 置为 2（已删除），并在同一事务中取消该书待处理预约
+     * （status 1 等待 / 2 已通知 → 3 已取消），保留借阅/罚金/评论等历史数据
+     */
+    int logicalDelete(int bookId);
+
     int updateStatus(int bookId, int status);
 
     Book findByIsbn(String isbn);

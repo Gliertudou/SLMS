@@ -201,7 +201,7 @@ public class BookDaoImpl implements BookDao {
         return 0;
     }
 
-    // 按主键删除图书（调用前由 Service 校验无在借记录）
+    // 按主键物理删除图书（仅用于无任何关联记录的新书，调用前由 Service 校验）
     @Override
     public int delete(int bookId) {
         String sql = "DELETE FROM book WHERE book_id = ?";
@@ -213,6 +213,71 @@ public class BookDaoImpl implements BookDao {
             e.printStackTrace();
         }
         return 0;
+    }
+
+    // 统计图书关联记录数：borrow_record / reservation / review 均以 book_id 外键引用 book
+    @Override
+    public int countReferences(int bookId) {
+        String sql = "SELECT "
+                + "(SELECT COUNT(*) FROM borrow_record WHERE book_id = ?) + "
+                + "(SELECT COUNT(*) FROM reservation WHERE book_id = ?) + "
+                + "(SELECT COUNT(*) FROM review WHERE book_id = ?)";
+        try (Connection conn = DBUtil.getConnection();
+             PreparedStatement ps = conn.prepareStatement(sql)) {
+            ps.setInt(1, bookId);
+            ps.setInt(2, bookId);
+            ps.setInt(3, bookId);
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs.next()) {
+                    return rs.getInt(1);
+                }
+            }
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+        return -1;
+    }
+
+    // 逻辑删除图书：status=2（已删除）；同事务取消该书待处理的预约（等待/已通知 → 已取消），
+    // 避免外键约束导致删除失败，同时保留借阅记录、罚金、评论等历史数据
+    @Override
+    public int logicalDelete(int bookId) {
+        String cancelRsvSql = "UPDATE reservation SET status = 3 WHERE book_id = ? AND status IN (1, 2)";
+        String deleteBookSql = "UPDATE book SET status = 2 WHERE book_id = ? AND status <> 2";
+        Connection conn = null;
+        try {
+            conn = DBUtil.getConnection();
+            conn.setAutoCommit(false);
+            int affected;
+            try (PreparedStatement ps1 = conn.prepareStatement(cancelRsvSql);
+                 PreparedStatement ps2 = conn.prepareStatement(deleteBookSql)) {
+                ps1.setInt(1, bookId);
+                ps1.executeUpdate();
+                ps2.setInt(1, bookId);
+                affected = ps2.executeUpdate();
+            }
+            conn.commit();
+            return affected;
+        } catch (SQLException e) {
+            e.printStackTrace();
+            if (conn != null) {
+                try {
+                    conn.rollback();
+                } catch (SQLException ex) {
+                    ex.printStackTrace();
+                }
+            }
+            return 0;
+        } finally {
+            if (conn != null) {
+                try {
+                    conn.setAutoCommit(true);
+                    conn.close();
+                } catch (SQLException e) {
+                    e.printStackTrace();
+                }
+            }
+        }
     }
 
     // 图书上架 / 下架：status 1 上架、0 下架
@@ -252,9 +317,10 @@ public class BookDaoImpl implements BookDao {
     @Override
     public List<Book> findByKeyword(String keyword) {
         boolean has = keyword != null && !keyword.trim().isEmpty();
+        // 排除逻辑删除（status=2）的图书，已删除图书不再出现在后台列表
         String sql = has
-                ? "SELECT * FROM book WHERE isbn LIKE ? OR title LIKE ? OR author LIKE ? ORDER BY book_id DESC"
-                : "SELECT * FROM book ORDER BY book_id DESC";
+                ? "SELECT * FROM book WHERE status <> 2 AND (isbn LIKE ? OR title LIKE ? OR author LIKE ?) ORDER BY book_id DESC"
+                : "SELECT * FROM book WHERE status <> 2 ORDER BY book_id DESC";
         List<Book> list = new ArrayList<Book>();
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql)) {

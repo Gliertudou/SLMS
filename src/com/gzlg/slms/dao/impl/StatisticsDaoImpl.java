@@ -25,6 +25,7 @@ public class StatisticsDaoImpl implements StatisticsDao {
     public List<BorrowRank> topBorrowed(int limit) {
         String sql = "SELECT b.title, b.isbn, COUNT(br.borrow_id) AS borrow_count "
                 + "FROM borrow_record br JOIN book b ON br.book_id = b.book_id "
+                + "WHERE b.status <> 2 "
                 + "GROUP BY b.book_id, b.title, b.isbn "
                 + "ORDER BY borrow_count DESC, b.book_id ASC LIMIT ?";
         List<BorrowRank> list = new ArrayList<BorrowRank>();
@@ -100,10 +101,10 @@ public class StatisticsDaoImpl implements StatisticsDao {
         return list;
     }
 
-    // 图书藏量对比：按总册数降序查询全部图书
+    // 图书藏量对比：按总册数降序查询全部图书（排除逻辑删除 status=2 的图书）
     @Override
     public List<Book> stockCompare() {
-        String sql = "SELECT * FROM book ORDER BY total_copies DESC, book_id ASC";
+        String sql = "SELECT * FROM book WHERE status <> 2 ORDER BY total_copies DESC, book_id ASC";
         List<Book> list = new ArrayList<Book>();
         try (Connection conn = DBUtil.getConnection();
              PreparedStatement ps = conn.prepareStatement(sql);

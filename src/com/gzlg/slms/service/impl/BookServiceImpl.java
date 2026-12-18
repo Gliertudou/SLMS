@@ -90,6 +90,9 @@ public class BookServiceImpl implements BookService {
         if (old == null) {
             return Result.fail("图书不存在");
         }
+        if (old.getStatus() == 2) {
+            return Result.fail("该图书已删除，无法修改");
+        }
         if (book.getIsbn() == null || book.getIsbn().trim().isEmpty()) {
             return Result.fail("ISBN不能为空");
         }
@@ -132,6 +135,9 @@ public class BookServiceImpl implements BookService {
         if (old == null) {
             return Result.fail("图书不存在");
         }
+        if (old.getStatus() == 2) {
+            return Result.fail("该图书已删除，无法上下架");
+        }
         if (bookDao.updateStatus(bookId, status) <= 0) {
             return Result.fail("操作失败");
         }
@@ -144,11 +150,26 @@ public class BookServiceImpl implements BookService {
         if (old == null) {
             return Result.fail("图书不存在");
         }
+        if (old.getStatus() == 2) {
+            return Result.fail("该图书已删除");
+        }
         if (bookDao.countActiveBorrows(bookId) > 0) {
             return Result.fail("该书存在在借记录，禁止删除");
         }
-        if (bookDao.delete(bookId) <= 0) {
+        // 有关联历史记录（借阅/预约/评论）时受外键约束不能物理删除，改为逻辑删除（status=2），
+        // 保留历史数据并自动取消该书待处理预约；全新且无关联记录的书直接物理删除
+        int refs = bookDao.countReferences(bookId);
+        if (refs < 0) {
             return Result.fail("删除失败");
+        }
+        if (refs == 0) {
+            if (bookDao.delete(bookId) <= 0) {
+                return Result.fail("删除失败");
+            }
+        } else {
+            if (bookDao.logicalDelete(bookId) <= 0) {
+                return Result.fail("删除失败");
+            }
         }
         return Result.ok();
     }
@@ -166,6 +187,9 @@ public class BookServiceImpl implements BookService {
         Book old = bookDao.findById(bookId);
         if (old == null) {
             return Result.fail("图书不存在");
+        }
+        if (old.getStatus() == 2) {
+            return Result.fail("该图书已删除，无法增加藏量");
         }
         int newTotal = old.getTotalCopies() + quantity;
         int newAvail = newTotal - old.getBorrowedCount();
@@ -194,6 +218,9 @@ public class BookServiceImpl implements BookService {
         Book old = bookDao.findById(bookId);
         if (old == null) {
             return Result.fail("图书不存在");
+        }
+        if (old.getStatus() == 2) {
+            return Result.fail("该图书已删除，无法登记" + type);
         }
         // 只能在有可借（在架）图书时登记遗失/损坏；在借图书的遗失走借还柜台
         if (old.getAvailableCount() < 1) {
